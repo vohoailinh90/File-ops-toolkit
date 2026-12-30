@@ -107,7 +107,7 @@ def index_pdfs(folders: list[str], recursive: bool = True, cancel: threading.Eve
             index.failed.append((folder, exc.code))
             continue
         index.unreadable.extend(found.unreadable)
-        for path in (path for paths in found.by_name.values() for path in paths):
+        for _, _, path in found.files:
             stem, extension = os.path.splitext(os.path.basename(path))
             identity = os.path.normcase(path)
             if extension.lower() != ".pdf" or identity in seen:
