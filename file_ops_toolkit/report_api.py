@@ -98,5 +98,9 @@ class ReportRoutes:
             run, data, rows, name = state.run, state.data, state.rows, state.file_name
         if run is None:
             return self._error(HTTPStatus.CONFLICT, "no_results")
-        self._send(200, updated_list(data, rows, run.results(), tr), XLSX_MIME,
+        try:
+            updated = updated_list(data, rows, run.results(), tr)
+        except ExcelError as exc:
+            return self._error(HTTPStatus.UNPROCESSABLE_ENTITY, exc.code)
+        self._send(200, updated, XLSX_MIME,
                    {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(result_name(name, data))}"})

@@ -77,7 +77,7 @@ def clean_folders(raw: list[str]) -> list[str]:
     """The folders to search, blanks and repeats dropped. Raises AddressError for one that cannot be opened here."""
     folders: dict[str, str] = {}
     for text in raw:
-        if text.strip():
+        if text.strip().strip("\"'").strip():
             address = normalize_address(text)
             folders.setdefault(_key(os.path.normcase(address)), address)
     if not folders:
@@ -154,6 +154,10 @@ def _run_number(job: JobRow, index: PdfIndex, folder_count: int, dest: str) -> R
         return result
     skipped = [folder for folder, _ in index.failed] + index.unreadable
     dated, undated = _newest_first(find_reports(index, clean_number(job.file_name)))
+    if undated and not dated:
+        result.status, result.detail = "error", undated[0]
+        result.files = [FileResult(path, "", "error") for path in undated]
+        return result
     skipped += undated
     if dated:
         _copy_newest(result, dated, dest)
@@ -163,8 +167,9 @@ def _run_number(job: JobRow, index: PdfIndex, folder_count: int, dest: str) -> R
         result.status = index.failed[0][1]
     elif skipped:
         result.status = "scan_incomplete"
-    if skipped and not result.detail:
-        result.detail = "; ".join(skipped[:5]) + ("; …" if len(skipped) > 5 else "")
+    if skipped:
+        parts = ([result.detail] if result.detail else []) + skipped[:5] + (["…"] if len(skipped) > 5 else [])
+        result.detail = "; ".join(parts)
     return result
 
 

@@ -59,10 +59,12 @@ python app.py find-reports list.xlsx D:\fetched --folder "\\server\share\reports
 
 - **Cách khớp**: tên file `.pdf` phải chứa trọn vẹn số. `123` khớp `QMC_123_rev1.pdf`, không khớp `1234.pdf` hay `0123.pdf`.
   Không phân biệt hoa thường và chữ số toàn góc. `123` vẫn khớp `123-1.pdf` và `123A.pdf`, nên hãy ghi đủ số trong danh sách.
+- Ô số được đọc **như Excel hiển thị** (`"QMC-"0000` với giá trị 12 là `QMC-0012`). Định dạng không đọc được, hoặc ô bị Excel
+  đổi thành ngày tháng, được báo lỗi để bạn nhập lại dạng Text.
 - **Nhiều file khớp**: chỉ tải file có ngày sửa đổi mới nhất; các bản cũ hơn được ghi trong danh sách.
 - **Danh sách đã cập nhật** là bản sao `<tên>_result.xlsx`; file gốc giữ nguyên. Các cột thêm vào: kết quả tải, lỗi,
   file đã tải, file nguồn, bản cũ hơn, thời gian. Lỗi gồm: không tìm thấy file, report number không hợp lệ, không mở được
-  thư mục, sao chép lỗi (kèm lý do)… Biểu đồ trong file gốc không được giữ trong bản sao.
+  thư mục, sao chép lỗi (kèm lý do)… Biểu đồ và hình ảnh trong file gốc không được giữ trong bản sao.
 - Một thư mục không mở được không làm dừng cả lần chạy: các thư mục khác vẫn được tìm, và dòng bị ảnh hưởng có ghi chú.
 
 ## Tạo file exe (Windows)

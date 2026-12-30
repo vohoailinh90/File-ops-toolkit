@@ -97,7 +97,9 @@
     "invalid_address": "Not a folder path",
     "scan_incomplete": "Some folders could not be searched",
     "missing_number": "No report number in column A",
-    "invalid_number": "Invalid report number"
+    "invalid_number": "Invalid report number",
+    "number_format": "The cell's number format is not supported: enter the report number as text",
+    "number_not_calculated": "The formula has no saved result: open and save the list in Excel"
   },
   "errors": {
     "unreadable_workbook": "This file cannot be read as an .xlsx workbook.",
@@ -118,7 +120,9 @@
     "no_folders": "Enter at least one folder to search.",
     "too_many_folders": "Too many folders (limit 50).",
     "invalid_address": "A folder to search is not a full path (e.g. \\\\server\\share or D:\\reports).",
-    "unsupported_link": "Web links are not supported. Sync the SharePoint library with OneDrive and choose the folder on this PC."
+    "unsupported_link": "Web links are not supported. Sync the SharePoint library with OneDrive and choose the folder on this PC.",
+    "too_many_columns": "The list has no free columns for the results.",
+    "list_not_written": "The updated list could not be created. The downloaded files are in the destination folder."
   },
   "report": {
     "row": "Row",

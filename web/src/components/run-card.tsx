@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { RunView } from "@/hooks/use-run"
-import type { FileResult } from "@/lib/api"
+import { ApiError, type FileResult } from "@/lib/api"
 import { isProblem, toneOf } from "@/lib/status"
 
 const PAGE = 200
@@ -60,8 +60,8 @@ export function RunCard({
     setExportError("")
     try {
       await onExport(locale)
-    } catch {
-      setExportError(t("errors.generic"))
+    } catch (failure) {
+      setExportError(t(`errors.${failure instanceof ApiError ? failure.code : "generic"}`))
     }
   }
 

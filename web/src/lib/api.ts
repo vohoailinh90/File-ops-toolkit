@@ -43,30 +43,32 @@ function token(): string {
   return meta?.content ?? import.meta.env.VITE_FOT_TOKEN ?? ""
 }
 
+async function errorCode(response: Response): Promise<string> {
+  try {
+    return ((await response.json()) as { error?: string }).error ?? "generic"
+  } catch {
+    return "generic" // not JSON
+  }
+}
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     ...init,
     headers: { "X-Token": token(), ...(init.headers as Record<string, string> | undefined) },
   })
-  if (!response.ok) {
-    let code = "generic"
-    try {
-      code = ((await response.json()) as { error?: string }).error ?? code
-    } catch {
-      // not JSON: keep the generic code
-    }
-    throw new ApiError(code)
-  }
+  if (!response.ok) throw new ApiError(await errorCode(response))
   return (await response.json()) as T
 }
 
 async function download(path: string, name: string) {
   const response = await fetch(path, { headers: { "X-Token": token() } })
-  if (!response.ok) throw new ApiError("no_results")
+  if (!response.ok) throw new ApiError(await errorCode(response))
   const url = URL.createObjectURL(await response.blob())
   const link = document.createElement("a")
   link.href = url
-  link.download = name
+  // The server knows the right name: a list with macros must be saved as .xlsm or Excel refuses it.
+  const sent = /filename\*=UTF-8''([^;]+)/.exec(response.headers.get("Content-Disposition") ?? "")
+  link.download = sent ? decodeURIComponent(sent[1]) : name
   link.click()
   URL.revokeObjectURL(url)
 }
@@ -96,11 +98,7 @@ export const fetchApi = {
 
 export const reportsApi = {
   ...toolApi<ReportOptions>("/api/reports"),
-  downloadResult: (lang: string, listName: string) => {
-    const dot = listName.lastIndexOf(".")
-    const stem = dot > 0 ? listName.slice(0, dot) : listName || "list"
-    return download(`/api/reports/list.xlsx?lang=${lang}`, `${stem}_result.xlsx`)
-  },
+  downloadResult: (lang: string) => download(`/api/reports/list.xlsx?lang=${lang}`, "list_result.xlsx"),
 }
 
 export const api = {

@@ -97,7 +97,9 @@
     "invalid_address": "フォルダーのパスではありません",
     "scan_incomplete": "一部のフォルダーを検索できませんでした",
     "missing_number": "A列にレポート番号がありません",
-    "invalid_number": "レポート番号が正しくありません"
+    "invalid_number": "レポート番号が正しくありません",
+    "number_format": "セルの表示形式に対応していません。レポート番号を文字列で入力してください",
+    "number_not_calculated": "数式の計算結果が保存されていません。Excelで一覧を開いて保存してください"
   },
   "errors": {
     "unreadable_workbook": "このファイルは.xlsxブックとして読み込めません。",
@@ -118,7 +120,9 @@
     "no_folders": "検索するフォルダーを1つ以上入力してください。",
     "too_many_folders": "フォルダーが多すぎます（上限50）。",
     "invalid_address": "検索するフォルダーに完全なパスでないものがあります（例：\\\\server\\share、D:\\reports）。",
-    "unsupported_link": "Webリンクには対応していません。SharePointライブラリをOneDriveで同期し、このPC上のフォルダーを選んでください。"
+    "unsupported_link": "Webリンクには対応していません。SharePointライブラリをOneDriveで同期し、このPC上のフォルダーを選んでください。",
+    "too_many_columns": "一覧に結果を書き込む空き列がありません。",
+    "list_not_written": "更新した一覧を作成できませんでした。取得したファイルは保存先にあります。"
   },
   "report": {
     "row": "行",

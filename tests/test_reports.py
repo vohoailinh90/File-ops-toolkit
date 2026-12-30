@@ -6,11 +6,14 @@ import threading
 import time
 import unittest
 import zipfile
+from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
 from openpyxl import Workbook, load_workbook
+from openpyxl.styles import PatternFill
+from openpyxl.worksheet.worksheet import Worksheet
 
 from file_ops_toolkit import cli
 from file_ops_toolkit.excel import ExcelError
@@ -76,7 +79,7 @@ class NumberTests(unittest.TestCase):
 
     def test_folders_are_validated_and_repeats_dropped(self):
         self.assertEqual(clean_folders(["", " /x/a ", "/x/a/", "/x/b"]), ["/x/a", "/x/b"])
-        for raw, code in (([" "], "no_folders"), (["reports"], "invalid_address"),
+        for raw, code in (([" ", '""'], "no_folders"), (["reports"], "invalid_address"),
                           (["https://c.sharepoint.com/sites/x"], "unsupported_link"),
                           ([f"/x/{n}" for n in range(51)], "too_many_folders")):
             with self.subTest(code=code), self.assertRaises(AddressError) as ctx:
@@ -154,6 +157,47 @@ class ListTests(Folders):
             with self.subTest(code=code), self.assertRaises(ExcelError) as ctx:
                 read_numbers(data)
             self.assertEqual(ctx.exception.code, code)
+
+    def test_a_number_is_searched_as_its_format_shows_it(self):
+        cases = (('"QMC-"0000', 12, "QMC-0012"), ("0000;@", 39, "0039"), ("00000_)", 39, "00039"), ("0_ ", 39, "39"),
+                 ("#,##0", 12345, "12345"), ("0", 7, "7"), ("\\R0", 7, "R7"), ("000-000", 123456, None),
+                 ("0.00E+00", 123, None), ("0", 1.5, None), ("yyyy-mm-dd", datetime(2024, 1, 12), None))
+        for code, value, shown in cases:
+            with self.subTest(code=code, value=value):
+                [row] = read_numbers(number_list([value], lambda s: setattr(s["A2"], "number_format", code)))
+                self.assertEqual((row.file_name, row.error) if shown else row.error,
+                                 (shown, None) if shown else "number_format")
+
+    def test_a_formula_without_a_saved_result_is_reported(self):
+        [row] = read_numbers(number_list(["=1000+1"], lambda s: s.__setitem__("B2", None)))
+        self.assertEqual((row.row, row.error), (2, "number_not_calculated"))
+
+    def test_a_formatted_cell_far_right_does_not_make_the_list_huge(self):
+        def edit(sheet):
+            sheet["XFD400"].fill = PatternFill("solid", fgColor="FFFF00")
+        data = number_list(["100"], edit)
+        with mock.patch.object(Worksheet, "iter_rows", side_effect=AssertionError("walks every cell")):
+            rows = read_numbers(data)
+            out = updated_list(data, rows, [], translator())
+        self.assertEqual(self.cells(out, 2)[2], "Not processed (cancelled)")
+        with self.assertRaises(ExcelError):
+            read_numbers(number_list(["1"], lambda s: s.__setitem__("XFD1", "x")))
+
+    def test_merged_cells_in_the_result_columns_are_split(self):
+        data = number_list(["100", "200"], lambda sheet: sheet.merge_cells("C2:D3"))
+        rows = read_numbers(data)
+        out = updated_list(data, rows, run_reports(rows, [str(self.a)], str(self.dest)), translator())
+        self.assertEqual(self.cells(out, 3)[2:4], ["Failed", "File not found"])
+
+    def test_a_failed_copy_keeps_its_reason_when_a_folder_was_skipped_too(self):
+        touch(self.a / "100.pdf")
+        data = number_list(["100"])
+        rows, gone = read_numbers(data), str(self.root / "gone")
+        with mock.patch("file_ops_toolkit.reports.copy_without_overwrite", side_effect=PermissionError(13, "denied")):
+            results = run_reports(rows, [str(self.a), gone], str(self.dest))
+        error = self.cells(updated_list(data, rows, results, translator()), 2)[3]
+        for part in ("Copy failed", "denied", "newer version", gone):
+            self.assertIn(part, error)
 
     def test_the_copy_keeps_the_sheet_and_adds_downloads_and_errors(self):
         source = touch(self.a / "R_100.pdf")

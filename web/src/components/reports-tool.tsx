@@ -90,7 +90,7 @@ export function ReportsTool({ defaultDest }: { defaultDest: string }) {
         title={t("reports.step_run")}
         nameLabel={t("reports.number")}
         exportLabel={t("reports.export")}
-        onExport={(locale) => reportsApi.downloadResult(locale, info?.file ?? "")}
+        onExport={reportsApi.downloadResult}
         view={view}
         canStart={!!info && !running}
         message={message}
