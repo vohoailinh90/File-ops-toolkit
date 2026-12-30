@@ -127,8 +127,11 @@ class _Handler(ReportRoutes, BaseHTTPRequestHandler):
         query = parse_qs(url.query)
         if url.path in ("/api/status", "/api/reports/status"):
             return self._any_status(url.path, query)
-        if url.path == "/api/reports/list.xlsx":
-            return self._reports_list(self.state.reports, _translator(query.get("lang", ["en"])[0]))
+        if url.path in ("/api/reports/list.xlsx", "/api/reports/template.xlsx"):
+            tr = _translator(query.get("lang", ["en"])[0])
+            if url.path == "/api/reports/template.xlsx":
+                return self._reports_template(tr)
+            return self._reports_list(self.state.reports, tr)
         if url.path == "/api/fs":
             return self._fs(query.get("path", [""])[0])
         if url.path == "/api/report.csv":

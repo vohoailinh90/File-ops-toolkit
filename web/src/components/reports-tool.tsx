@@ -64,6 +64,7 @@ export function ReportsTool({ defaultDest }: { defaultDest: string }) {
         nameLabel={t("reports.number")}
         showFolders={false}
         upload={reportsApi.upload}
+        onTemplate={reportsApi.downloadTemplate}
         info={info}
         disabled={running}
         onLoaded={(loaded) => {

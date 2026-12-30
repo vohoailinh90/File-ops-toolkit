@@ -50,3 +50,7 @@ mutations:
   find: "        reasons.append(tr.t(f\"warnings.{result.warning}\"))"
   replace: "        reasons = [tr.t(f\"warnings.{result.warning}\")]"
   test: tests.test_reports.ListTests.test_a_failed_copy_keeps_its_reason_when_a_folder_was_skipped_too
+- label: the template lets Excel drop leading zeros
+  find: "    sheet.column_dimensions[\"A\"].number_format = \"@\"\n"
+  replace: ""
+  test: tests.test_reports.ListTests.test_the_template_holds_no_row_and_a_filled_one_is_read

@@ -51,7 +51,8 @@ dòng hiện theo thời gian thực và có thể xuất CSV.
 
 Tab **Tìm report PDF**: tìm trong nhiều thư mục, tải file về thư mục đích, rồi trả lại danh sách đã cập nhật.
 
-1. Chọn file Excel: **cột A** là report number, dòng 1 là tiêu đề. Các cột khác tùy ý.
+1. Bấm **Tải file mẫu** để lấy file Excel nhập sẵn định dạng, hoặc dùng file của bạn: **cột A** là report number,
+   dòng 1 là tiêu đề. Các cột khác tùy ý. Chọn file đó.
 2. Nhập các thư mục cần tìm (tối đa 50): ổ mạng, ổ đĩa, hoặc thư viện SharePoint **đã đồng bộ về máy qua OneDrive**.
    Link web `https://…sharepoint.com` chưa được hỗ trợ. Trình duyệt nhớ các thư mục này cho lần sau.
 3. Chọn thư mục đích → **Bắt đầu** → **Tải danh sách đã cập nhật**.

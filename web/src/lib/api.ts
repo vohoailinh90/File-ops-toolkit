@@ -98,6 +98,8 @@ export const fetchApi = {
 
 export const reportsApi = {
   ...toolApi<ReportOptions>("/api/reports"),
+  downloadTemplate: (lang: string) =>
+    download(`/api/reports/template.xlsx?lang=${lang}`, "report-number-template.xlsx"),
   downloadResult: (lang: string) => download(`/api/reports/list.xlsx?lang=${lang}`, "list_result.xlsx"),
 }
 

@@ -1,4 +1,4 @@
-import { FileSpreadsheet, Upload } from "lucide-react"
+import { Download, FileSpreadsheet, Upload } from "lucide-react"
 import * as React from "react"
 
 import { StatusBadge } from "@/components/dashboard/status-badge"
@@ -19,6 +19,7 @@ export function UploadCard({
   nameLabel,
   showFolders = true,
   upload,
+  onTemplate,
   info,
   disabled,
   onLoaded,
@@ -28,11 +29,12 @@ export function UploadCard({
   nameLabel: string
   showFolders?: boolean
   upload: (file: File) => Promise<UploadInfo>
+  onTemplate?: (locale: string) => Promise<void>
   info: UploadInfo | null
   disabled: boolean
   onLoaded: (info: UploadInfo) => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const input = React.useRef<HTMLInputElement>(null)
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState("")
@@ -50,6 +52,15 @@ export function UploadCard({
     } finally {
       setBusy(false)
       if (input.current) input.current.value = ""
+    }
+  }
+
+  async function downloadTemplate() {
+    setError("")
+    try {
+      await onTemplate?.(locale)
+    } catch (failure) {
+      setError(t(`errors.${failure instanceof ApiError ? failure.code : "generic"}`))
     }
   }
 
@@ -103,6 +114,12 @@ export function UploadCard({
             <Upload className="size-6" aria-hidden />
             {busy ? t("upload.reading") : t("upload.drop")}
           </button>
+        )}
+        {onTemplate && (
+          <Button variant="outline" size="sm" onClick={() => void downloadTemplate()}>
+            <Download />
+            {t("upload.template")}
+          </Button>
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">

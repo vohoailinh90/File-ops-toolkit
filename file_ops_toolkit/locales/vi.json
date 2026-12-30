@@ -25,7 +25,8 @@
     "folders_other": "{count} thư mục",
     "invalid_one": "{count} dòng không chạy được",
     "invalid_other": "{count} dòng không chạy được",
-    "reading": "Đang đọc file…"
+    "reading": "Đang đọc file…",
+    "template": "Tải file mẫu"
   },
   "table": {
     "row": "Dòng",
@@ -189,5 +190,14 @@
     "already_there": "Đã có sẵn ở thư mục đích",
     "failed": "Lỗi",
     "not_run": "Chưa xử lý (đã hủy)"
+  },
+  "template": {
+    "sheet": "Danh sách",
+    "guide": "Hướng dẫn",
+    "one_per_row": "Nhập report number vào cột A của sheet đầu tiên, từ dòng 2, mỗi dòng một số.",
+    "whole_number": "Ghi đủ số như trong tên file PDF, vd QMC-0042 sẽ tìm được QMC-0042_rev1.pdf. Không ghi thư mục, không dùng * hay ?.",
+    "as_text": "Cột A đã đặt dạng Text nên giữ được số 0 ở đầu. Khi dán, hãy dùng Paste Values (dán giá trị) để giữ định dạng này.",
+    "keep_header": "Giữ nguyên dòng 1: đây là tiêu đề, không được tìm.",
+    "other_columns": "Có thể dùng từ cột B trở đi để ghi chú. Tool sẽ thêm kết quả vào sau cột cuối cùng."
   }
 }

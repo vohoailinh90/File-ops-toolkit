@@ -10,9 +10,9 @@ from datetime import date, time, timedelta
 from pathlib import Path
 from typing import Callable
 
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Font
+from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.worksheet import Worksheet
 
 from .copier import MAX_RENAMES, _numbered
@@ -22,6 +22,8 @@ from .paths import AddressError
 from .reports import clean_number
 from .runner import RowResult
 
+TEMPLATE_NAME = "report-number-template.xlsx"
+GUIDE = ("one_per_row", "whole_number", "as_text", "keep_header", "other_columns")
 COLUMNS = ("result", "error", "file", "source", "older", "time")
 _WIDTHS = (18, 40, 50, 50, 40, 20)
 MAX_COLUMNS = 16_384  # Excel's own limit
@@ -131,6 +133,30 @@ def _sheet(data: bytes, data_only: bool):
     if not isinstance(book.active, Worksheet):
         raise ExcelError("empty_workbook")
     return book, book.active
+
+
+def template(tr: Translator) -> bytes:
+    """An empty list to fill in. Column A is Text, so Excel keeps 0042 and does not turn 1-12 into a date.
+
+    The rules are on a second sheet: an example row on the first would be searched for like any other.
+    """
+    book = Workbook()
+    sheet = book.active
+    sheet.title = tr.t("template.sheet")
+    _write(sheet["A1"], tr.t("reports.number"))
+    sheet["A1"].font = Font(bold=True)
+    sheet.column_dimensions["A"].width = 30
+    sheet.column_dimensions["A"].number_format = "@"
+    sheet.freeze_panes = "A2"
+    guide = book.create_sheet(tr.t("template.guide"))
+    guide.column_dimensions["A"].width = 100
+    for row, name in enumerate(GUIDE, start=1):
+        cell = guide.cell(row, 1)
+        _write(cell, f"{row}. " + tr.t(f"template.{name}"))
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
 
 
 def updated_list(data: bytes, rows: list[JobRow], results: list[RowResult], tr: Translator) -> bytes:

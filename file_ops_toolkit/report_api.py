@@ -11,7 +11,7 @@ from urllib.parse import quote, unquote
 from .excel import ExcelError, JobRow
 from .i18n import Translator
 from .paths import AddressError
-from .report_list import read_numbers, result_name, updated_list
+from .report_list import TEMPLATE_NAME, read_numbers, result_name, template, updated_list
 from .reports import ReportRun, check_report_destination, clean_folders
 from .runner import DestinationError
 
@@ -92,6 +92,10 @@ class ReportRoutes:
         if run is not None:
             run.cancel()
         self._json({"ok": True})
+
+    def _reports_template(self, tr: Translator) -> None:
+        self._send(200, template(tr), XLSX_MIME,
+                   {"Content-Disposition": f"attachment; filename*=UTF-8''{TEMPLATE_NAME}"})
 
     def _reports_list(self, state: ReportState, tr: Translator) -> None:
         with state.lock:

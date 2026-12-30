@@ -19,7 +19,7 @@ from file_ops_toolkit import cli
 from file_ops_toolkit.excel import ExcelError
 from file_ops_toolkit.i18n import Translator
 from file_ops_toolkit.paths import AddressError
-from file_ops_toolkit.report_list import read_numbers, result_name, save_new, updated_list
+from file_ops_toolkit.report_list import read_numbers, result_name, save_new, template, updated_list
 from file_ops_toolkit.reports import clean_folders, clean_number, holds_number, run_reports
 from file_ops_toolkit.runner import DestinationError
 from tests.test_fetch_core import touch
@@ -180,6 +180,20 @@ class ListTests(Folders):
                 self.assertEqual((row.file_name, row.error) if shown else row.error,
                                  (shown, None) if shown else "number_format")
 
+    def test_the_template_holds_no_row_and_a_filled_one_is_read(self):
+        for locale in ("en", "ja", "vi"):
+            with self.subTest(locale=locale):
+                data = template(translator(locale))
+                with self.assertRaises(ExcelError) as ctx:
+                    read_numbers(data)
+                self.assertEqual(ctx.exception.code, "empty_workbook")
+                book = load_workbook(io.BytesIO(data))
+                self.assertEqual(book.active.column_dimensions["A"].number_format, "@")
+                book.active["A2"], book.active["A2"].number_format = "0042", "@"
+                out = io.BytesIO()
+                book.save(out)
+                self.assertEqual([r.file_name for r in read_numbers(out.getvalue())], ["0042"])
+
     def test_a_formula_without_a_saved_result_is_reported(self):
         [row] = read_numbers(number_list(["=1000+1"], lambda s: s.__setitem__("B2", None)))
         self.assertEqual((row.row, row.error), (2, "number_not_calculated"))
@@ -286,10 +300,16 @@ class ApiTests(Folders):
 
     def test_every_call_needs_the_token(self):
         for path, method in (("upload", "POST"), ("run", "POST"), ("cancel", "POST"), ("status", "GET"),
-                             ("list.xlsx", "GET")):
+                             ("list.xlsx", "GET"), ("template.xlsx", "GET")):
             with self.subTest(path=path):
                 body = b"{}" if method == "POST" else None
                 self.assertEqual(self.call(f"/api/reports/{path}", method, body, token=False)[0], 401)
+
+    def test_the_template_downloads_in_the_chosen_language(self):
+        status, data, headers = self.call("/api/reports/template.xlsx?lang=vi")
+        self.assertEqual(status, 200)
+        self.assertIn("report-number-template.xlsx", headers["Content-Disposition"])
+        self.assertEqual(load_workbook(io.BytesIO(data)).sheetnames, ["Danh sách", "Hướng dẫn"])
 
     def test_bad_requests_get_codes(self):
         folder, dest = str(self.a), str(self.dest)
