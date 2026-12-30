@@ -8,6 +8,9 @@ server folders to a folder the user picks.
   **column B** is the file name.
 - For each row the tool opens the folder (sub-folders too, unless turned off), finds every file with
   that name (a name without extension matches any extension) and copies all of them to the destination.
+- Second tool, PDF reports by number (`reports.py`, `report_list.py`, `report_api.py`; `python app.py find-reports`):
+  column A is a report number, the folders to search are given separately. The newest `.pdf` whose file name holds
+  the whole number is copied, and a copy of the list gets the result columns; the user's own list is never changed.
 - Runs on the user's Windows PC, because that is where the share is reachable. `python app.py` opens the UI;
   `python app.py run LIST.xlsx DEST` runs without it.
 

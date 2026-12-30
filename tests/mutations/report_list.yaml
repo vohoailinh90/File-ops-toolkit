@@ -1,0 +1,20 @@
+# Mutation manifest — see scripts/mutation_check.py
+target: file_ops_toolkit/report_list.py
+note: The updated list is what the user acts on; it must stay honest, inert and never replace a file.
+mutations:
+- label: a path that looks like a formula becomes one
+  find: "        cell.data_type = \"s\""
+  replace: "        pass"
+  test: tests.test_reports.ListTests.test_a_path_that_looks_like_a_formula_stays_text
+- label: a second run adds its columns again
+  find: "            if headers[start:start + len(wanted)] == wanted:"
+  replace: "            if False:"
+  test: tests.test_reports.ListTests.test_an_updated_list_run_again_in_another_language_reuses_its_columns
+- label: an existing result file is replaced
+  find: "            with open(target, \"xb\") as writer:"
+  replace: "            with open(target, mode=\"wb\") as writer:"
+  test: tests.test_reports.ListTests.test_result_names_never_replace_a_file_and_keep_macros_in_xlsm
+- label: a row the run never reached is left blank
+  find: "        return [tr.t(\"list.not_run\"), \"\", \"\", \"\", \"\", \"\"]"
+  replace: "        return [\"\"] * 6"
+  test: tests.test_reports.ListTests.test_the_copy_keeps_the_sheet_and_adds_downloads_and_errors

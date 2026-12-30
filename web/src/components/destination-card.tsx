@@ -13,10 +13,14 @@ import { Switch } from "@/components/ui/switch"
 export type DestinationValue = { dest: string; recursive: boolean; layout: string }
 
 export function DestinationCard({
+  title,
+  showOptions = true,
   value,
   disabled,
   onChange,
 }: {
+  title: string
+  showOptions?: boolean
   value: DestinationValue
   disabled: boolean
   onChange: (value: DestinationValue) => void
@@ -28,7 +32,7 @@ export function DestinationCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("steps.dest")}</CardTitle>
+        <CardTitle>{title}</CardTitle>
         <CardDescription>{t("dest.hint")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -49,31 +53,35 @@ export function DestinationCard({
             </Button>
           </div>
         </div>
-        <div className="flex items-start gap-3">
-          <Switch
-            id={`${id}-recursive`}
-            checked={value.recursive}
-            disabled={disabled}
-            onCheckedChange={(recursive) => onChange({ ...value, recursive })}
-          />
-          <div className="space-y-1">
-            <Label htmlFor={`${id}-recursive`}>{t("dest.recursive")}</Label>
-            <p className="text-xs text-muted-foreground">{t("dest.recursive_hint")}</p>
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${id}-layout`}>{t("dest.layout")}</Label>
-          <Select value={value.layout} disabled={disabled} onValueChange={(layout) => onChange({ ...value, layout })}>
-            <SelectTrigger id={`${id}-layout`} className="w-full sm:w-80">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="flat">{t("dest.layout_flat")}</SelectItem>
-              <SelectItem value="by_folder">{t("dest.layout_by_folder")}</SelectItem>
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">{t("dest.layout_hint")}</p>
-        </div>
+        {showOptions && (
+          <>
+            <div className="flex items-start gap-3">
+              <Switch
+                id={`${id}-recursive`}
+                checked={value.recursive}
+                disabled={disabled}
+                onCheckedChange={(recursive) => onChange({ ...value, recursive })}
+              />
+              <div className="space-y-1">
+                <Label htmlFor={`${id}-recursive`}>{t("dest.recursive")}</Label>
+                <p className="text-xs text-muted-foreground">{t("dest.recursive_hint")}</p>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor={`${id}-layout`}>{t("dest.layout")}</Label>
+              <Select value={value.layout} disabled={disabled} onValueChange={(layout) => onChange({ ...value, layout })}>
+                <SelectTrigger id={`${id}-layout`} className="w-full sm:w-80">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="flat">{t("dest.layout_flat")}</SelectItem>
+                  <SelectItem value="by_folder">{t("dest.layout_by_folder")}</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">{t("dest.layout_hint")}</p>
+            </div>
+          </>
+        )}
       </CardContent>
       <FolderPicker
         open={picking}

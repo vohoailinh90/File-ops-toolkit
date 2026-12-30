@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { api, ApiError, type RowResult, type RunState, type Status } from "@/lib/api"
+import { ApiError, type FailedFolder, type RowResult, type RunState, type Status } from "@/lib/api"
 
 export type RunView = {
   state: RunState
@@ -10,7 +10,15 @@ export type RunView = {
   copiedFiles: number
   elapsed: number
   error: string
+  searching: string
+  failedFolders: FailedFolder[]
   results: RowResult[]
+}
+
+export type RunApi<Options> = {
+  run: (options: Options) => Promise<unknown>
+  cancel: () => Promise<unknown>
+  status: (since: number) => Promise<Status>
 }
 
 const EMPTY: RunView = {
@@ -21,12 +29,15 @@ const EMPTY: RunView = {
   copiedFiles: 0,
   elapsed: 0,
   error: "",
+  searching: "",
+  failedFolders: [],
   results: [],
 }
 
 // Starts a run and polls the server for progress. Results arrive in pieces (`since`), and are kept by
 // Excel row number. The server's list is append-only, so `since` stays valid for the whole run.
-export function useRun() {
+// `api` must be a module-level constant: a new object on each render would restart the polling.
+export function useRun<Options>(api: RunApi<Options>) {
   const [view, setView] = React.useState<RunView>(EMPTY)
   const byRow = React.useRef(new Map<number, RowResult>())
   const since = React.useRef(0)
@@ -43,6 +54,8 @@ export function useRun() {
       copiedFiles: status.copied_files,
       elapsed: status.elapsed,
       error: status.error,
+      searching: status.searching ?? "",
+      failedFolders: status.failed_folders ?? [],
       results: [...byRow.current.values()].sort((a, b) => a.row - b.row),
     })
     return status.state
@@ -70,17 +83,17 @@ export function useRun() {
     } finally {
       polling.current = false
     }
-  }, [apply])
+  }, [api, apply])
 
   const start = React.useCallback(
-    async (options: { dest: string; recursive: boolean; layout: string }) => {
+    async (options: Options) => {
       byRow.current = new Map()
       since.current = 0
       setView({ ...EMPTY, state: "running" })
       await api.run(options)
       void poll()
     },
-    [poll],
+    [api, poll],
   )
 
   // A reloaded page asks the server what it is doing: a run in progress shows its progress and Cancel again,
@@ -93,9 +106,9 @@ export function useRun() {
       },
       () => undefined,
     )
-  }, [apply, poll])
+  }, [api, apply, poll])
 
-  const cancel = React.useCallback(() => api.cancel(), [])
+  const cancel = React.useCallback(() => api.cancel(), [api])
   const reset = React.useCallback(() => {
     byRow.current = new Map()
     since.current = 0

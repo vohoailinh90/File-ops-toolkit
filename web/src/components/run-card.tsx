@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { RunView } from "@/hooks/use-run"
-import { api } from "@/lib/api"
+import type { FileResult } from "@/lib/api"
 import { isProblem, toneOf } from "@/lib/status"
 
 const PAGE = 200
@@ -23,12 +23,20 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 export function RunCard({
+  title,
+  nameLabel,
+  exportLabel,
+  onExport,
   view,
   canStart,
   message,
   onStart,
   onCancel,
 }: {
+  title: string
+  nameLabel: string
+  exportLabel: string
+  onExport: (locale: string) => Promise<void>
   view: RunView
   canStart: boolean
   message: string
@@ -38,6 +46,7 @@ export function RunCard({
   const { t, locale } = useI18n()
   const [filter, setFilter] = React.useState("all")
   const [shown, setShown] = React.useState(PAGE)
+  const [exportError, setExportError] = React.useState("")
   const running = view.state === "running"
   const problems = view.results.filter((r) => isProblem(r)).length
   const rows = React.useMemo(
@@ -47,12 +56,24 @@ export function RunCard({
   const percent = view.total ? Math.round((view.done / view.total) * 100) : 0
   const finished = view.state === "done" || view.state === "cancelled"
 
+  async function exportResult() {
+    setExportError("")
+    try {
+      await onExport(locale)
+    } catch {
+      setExportError(t("errors.generic"))
+    }
+  }
+
+  const fileText = (file: FileResult) =>
+    file.outcome === "older" ? t("reports.older", { path: file.source }) : file.dest || file.source
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("steps.run")}</CardTitle>
-        <CardDescription aria-live="polite">
-          {running && t("run.running")}
+        <CardTitle>{title}</CardTitle>
+        <CardDescription aria-live="polite" className="break-all">
+          {running && (view.searching ? t("reports.searching", { path: view.searching }) : t("run.running"))}
           {view.state === "done" && t("run.done")}
           {view.state === "cancelled" && t("run.cancelled")}
           {view.state === "failed" &&
@@ -92,6 +113,15 @@ export function RunCard({
                 {t("run.progress", { done: view.done, total: view.total })} · {t("run.elapsed", { seconds: view.elapsed })}
               </p>
             </div>
+            {view.failedFolders.length > 0 && (
+              <ul role="alert" className="space-y-1 text-sm text-destructive">
+                {view.failedFolders.map((folder) => (
+                  <li key={folder.path} className="break-all">
+                    {t(`status.${folder.code}`)}: {folder.path}
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Stat label={t("stats.rows")} value={view.done} />
               <Stat label={t("stats.copied")} value={view.copiedFiles} />
@@ -106,11 +136,16 @@ export function RunCard({
                   <TabsTrigger value="problems">{t("results.problems")}</TabsTrigger>
                 </TabsList>
               </Tabs>
-              <Button variant="outline" size="sm" disabled={!finished} onClick={() => void api.downloadReport(locale)}>
+              <Button variant="outline" size="sm" disabled={!finished} onClick={() => void exportResult()}>
                 <Download />
-                {t("results.export")}
+                {exportLabel}
               </Button>
             </div>
+            {exportError && (
+              <p role="alert" className="text-sm text-destructive">
+                {exportError}
+              </p>
+            )}
 
             {rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("results.empty")}</p>
@@ -119,7 +154,7 @@ export function RunCard({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-16">{t("table.row")}</TableHead>
-                    <TableHead className="w-[38%]">{t("table.file")}</TableHead>
+                    <TableHead className="w-[38%]">{nameLabel}</TableHead>
                     <TableHead className="w-44">{t("table.status")}</TableHead>
                     <TableHead>{t("table.files")}</TableHead>
                   </TableRow>
@@ -141,7 +176,7 @@ export function RunCard({
                       </TableCell>
                       <TableCell className="whitespace-normal text-xs break-all">
                         {row.files.map((file) => (
-                          <div key={file.source}>{file.dest || file.source}</div>
+                          <div key={file.source}>{fileText(file)}</div>
                         ))}
                       </TableCell>
                     </TableRow>

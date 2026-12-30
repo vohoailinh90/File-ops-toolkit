@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from .excel import ExcelError, JobRow, read_jobs
 from .i18n import Translator
 from .report import report_csv
+from .report_api import ReportRoutes, ReportState
 from .runner import LAYOUTS, DestinationError, JobRun, Options, check_destination, default_destination
 
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
@@ -39,6 +40,7 @@ class AppState:
         self.file_name = ""
         self.rows: list[JobRow] = []
         self.run: JobRun | None = None
+        self.reports = ReportState()
         self.lock = threading.Lock()
 
 
@@ -70,7 +72,7 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
         server.server_close()
 
 
-class _Handler(BaseHTTPRequestHandler):
+class _Handler(ReportRoutes, BaseHTTPRequestHandler):
     state: AppState
     server_version = "FileOpsToolkit"
 
@@ -123,12 +125,10 @@ class _Handler(BaseHTTPRequestHandler):
         if not self._authorised():
             return self._error(HTTPStatus.UNAUTHORIZED, "bad_token")
         query = parse_qs(url.query)
-        if url.path == "/api/status":
-            try:
-                since = int(query.get("since", ["0"])[0] or 0)
-            except ValueError:
-                return self._error(HTTPStatus.BAD_REQUEST, "bad_request")
-            return self._status(since)
+        if url.path in ("/api/status", "/api/reports/status"):
+            return self._any_status(url.path, query)
+        if url.path == "/api/reports/list.xlsx":
+            return self._reports_list(self.state.reports, _translator(query.get("lang", ["en"])[0]))
         if url.path == "/api/fs":
             return self._fs(query.get("path", [""])[0])
         if url.path == "/api/report.csv":
@@ -147,6 +147,12 @@ class _Handler(BaseHTTPRequestHandler):
             return self._upload()
         if path == "/api/run":
             return self._start()
+        if path == "/api/reports/upload":
+            return self._reports_upload(self.state.reports, MAX_UPLOAD)
+        if path == "/api/reports/run":
+            return self._reports_start(self.state.reports)
+        if path == "/api/reports/cancel":
+            return self._reports_cancel(self.state.reports)
         if path == "/api/cancel":
             with self.state.lock:
                 run = self.state.run
@@ -221,6 +227,15 @@ class _Handler(BaseHTTPRequestHandler):
             run.start()  # inside the lock: no upload or second run can see this run as idle
         self._json({"ok": True})
 
+    def _any_status(self, path: str, query: dict[str, list[str]]) -> None:
+        try:
+            since = int(query.get("since", ["0"])[0] or 0)
+        except ValueError:
+            return self._error(HTTPStatus.BAD_REQUEST, "bad_request")
+        if path == "/api/reports/status":
+            return self._reports_status(self.state.reports, since)
+        self._status(since)
+
     def _status(self, since: int) -> None:
         with self.state.lock:
             run, loaded = self.state.run, bool(self.state.rows)
@@ -248,10 +263,14 @@ class _Handler(BaseHTTPRequestHandler):
             run = self.state.run
         if run is None:
             return self._error(HTTPStatus.CONFLICT, "no_results")
-        tr = Translator.from_dir(LOCALES_DIR)
-        tr.set_locale(lang if lang in tr.locales else "en")
-        self._send(200, report_csv(run.results(), tr), "text/csv; charset=utf-8",
+        self._send(200, report_csv(run.results(), _translator(lang)), "text/csv; charset=utf-8",
                    {"Content-Disposition": 'attachment; filename="fetch-report.csv"'})
+
+
+def _translator(lang: str) -> Translator:
+    tr = Translator.from_dir(LOCALES_DIR)
+    tr.set_locale(lang if lang in tr.locales else "en")
+    return tr
 
 
 def _is_dir(entry: os.DirEntry) -> bool:

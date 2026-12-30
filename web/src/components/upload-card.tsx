@@ -7,17 +7,27 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { api, ApiError, type UploadInfo } from "@/lib/api"
+import { ApiError, type UploadInfo } from "@/lib/api"
 import { toneOf } from "@/lib/status"
 import { cn } from "@/lib/utils"
 
 const PREVIEW_ROWS = 8
 
 export function UploadCard({
+  title,
+  hint,
+  nameLabel,
+  showFolders = true,
+  upload,
   info,
   disabled,
   onLoaded,
 }: {
+  title: string
+  hint: string
+  nameLabel: string
+  showFolders?: boolean
+  upload: (file: File) => Promise<UploadInfo>
   info: UploadInfo | null
   disabled: boolean
   onLoaded: (info: UploadInfo) => void
@@ -33,7 +43,7 @@ export function UploadCard({
     setBusy(true)
     setError("")
     try {
-      onLoaded(await api.upload(file))
+      onLoaded(await upload(file))
     } catch (failure) {
       const code = failure instanceof ApiError ? failure.code : "generic"
       setError(t(`errors.${code}`))
@@ -46,8 +56,8 @@ export function UploadCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("steps.upload")}</CardTitle>
-        <CardDescription>{t("upload.hint")}</CardDescription>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{hint}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <input
@@ -64,7 +74,7 @@ export function UploadCard({
             <FileSpreadsheet className="size-5 text-muted-foreground" aria-hidden />
             <span className="font-medium break-all">{info.file}</span>
             <Badge variant="secondary">{t("upload.rows", { count: info.rows.length })}</Badge>
-            <Badge variant="secondary">{t("upload.folders", { count: info.folders })}</Badge>
+            {showFolders && <Badge variant="secondary">{t("upload.folders", { count: info.folders })}</Badge>}
             {info.invalid > 0 && <Badge variant="destructive">{t("upload.invalid", { count: info.invalid })}</Badge>}
             <Button variant="outline" size="sm" disabled={disabled || busy} onClick={() => input.current?.click()}>
               {t("upload.change")}
@@ -105,8 +115,8 @@ export function UploadCard({
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-16">{t("table.row")}</TableHead>
-                  <TableHead className="w-[44%]">{t("table.folder")}</TableHead>
-                  <TableHead className="w-[26%]">{t("table.file")}</TableHead>
+                  {showFolders && <TableHead className="w-[44%]">{t("table.folder")}</TableHead>}
+                  <TableHead className={showFolders ? "w-[26%]" : "w-1/2"}>{nameLabel}</TableHead>
                   <TableHead>{t("table.status")}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -114,7 +124,7 @@ export function UploadCard({
                 {info.rows.slice(0, PREVIEW_ROWS).map((row) => (
                   <TableRow key={row.row}>
                     <TableCell className="tabular-nums">{row.row}</TableCell>
-                    <TableCell className="whitespace-normal break-all">{row.address}</TableCell>
+                    {showFolders && <TableCell className="whitespace-normal break-all">{row.address}</TableCell>}
                     <TableCell className="whitespace-normal break-all">{row.file_name}</TableCell>
                     <TableCell className="whitespace-normal">
                       {row.error && <StatusBadge tone={toneOf(row.error)}>{t(`status.${row.error}`)}</StatusBadge>}

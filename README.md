@@ -42,6 +42,29 @@ python app.py run list.xlsx D:\fetched --report report.csv   # không cần giao
 Trong giao diện: chọn file Excel → chọn thư mục đích (gõ đường dẫn hoặc "Duyệt…") → **Bắt đầu**. Kết quả từng
 dòng hiện theo thời gian thực và có thể xuất CSV.
 
+## Tìm report PDF theo report number
+
+Tab **Tìm report PDF**: tìm trong nhiều thư mục, tải file về thư mục đích, rồi trả lại danh sách đã cập nhật.
+
+1. Chọn file Excel: **cột A** là report number, dòng 1 là tiêu đề. Các cột khác tùy ý.
+2. Nhập các thư mục cần tìm (tối đa 50): ổ mạng, ổ đĩa, hoặc thư viện SharePoint **đã đồng bộ về máy qua OneDrive**.
+   Link web `https://…sharepoint.com` chưa được hỗ trợ. Trình duyệt nhớ các thư mục này cho lần sau.
+3. Chọn thư mục đích → **Bắt đầu** → **Tải danh sách đã cập nhật**.
+
+```bash
+python app.py find-reports list.xlsx D:\fetched --folder "\\server\share\reports" --folder "D:\reports"
+```
+
+(Chạy bằng lệnh thì danh sách đã cập nhật được lưu luôn vào thư mục đích.)
+
+- **Cách khớp**: tên file `.pdf` phải chứa trọn vẹn số. `123` khớp `QMC_123_rev1.pdf`, không khớp `1234.pdf` hay `0123.pdf`.
+  Không phân biệt hoa thường và chữ số toàn góc. `123` vẫn khớp `123-1.pdf` và `123A.pdf`, nên hãy ghi đủ số trong danh sách.
+- **Nhiều file khớp**: chỉ tải file có ngày sửa đổi mới nhất; các bản cũ hơn được ghi trong danh sách.
+- **Danh sách đã cập nhật** là bản sao `<tên>_result.xlsx`; file gốc giữ nguyên. Các cột thêm vào: kết quả tải, lỗi,
+  file đã tải, file nguồn, bản cũ hơn, thời gian. Lỗi gồm: không tìm thấy file, report number không hợp lệ, không mở được
+  thư mục, sao chép lỗi (kèm lý do)… Biểu đồ trong file gốc không được giữ trong bản sao.
+- Một thư mục không mở được không làm dừng cả lần chạy: các thư mục khác vẫn được tìm, và dòng bị ảnh hưởng có ghi chú.
+
 ## Tạo file exe (Windows)
 
 Cần Python 3.10+ và Node.js 22+. Chạy trên máy Windows (PyInstaller không build chéo từ Linux/macOS):
