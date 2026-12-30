@@ -53,6 +53,7 @@ def _number_row(row: int, formula_cell, cell) -> JobRow:
     number = _shown_number(cell)
     if number is None:
         return JobRow(row, "", str(cell.value), "number_format")
+    number = number.strip()
     try:
         clean_number(number)
     except AddressError as exc:
@@ -75,7 +76,7 @@ def _shown_number(cell) -> str | None:
         section = sections[3] if len(sections) > 3 else sections[-1]
         if len(sections) < 4 and ("value", "@") not in section:
             return _text(value)  # a format without a text part leaves text as it is
-        return _render(section, "@", lambda _: _text(value))
+        return _render(section, "@", lambda _: value)  # unstripped: its spaces may end up inside
     if value < 0 or value != int(value):
         return None
     section = sections[2] if value == 0 and len(sections) > 2 else sections[0]

@@ -172,7 +172,8 @@ class ListTests(Folders):
                  ('"R123"', 12, None), ('""', 12, None), (";;;", 12, None),
                  # text has formats too
                  ('"QMC-"@', "12", "QMC-12"), ("0000", "12", "12"), ("_(* #,##0_);_(@_)", "12", "12"),
-                 ("0;0;0;", "12", None))
+                 ("0;0;0;", "12", None),
+                 ('"R"@', " 12", "R 12"), ('@"R"', "12 ", "12 R"), ('"R"@', "12 ", "R12"))
         for code, value, shown in cases:
             with self.subTest(code=code, value=value):
                 [row] = read_numbers(number_list([value], lambda s: setattr(s["A2"], "number_format", code)))

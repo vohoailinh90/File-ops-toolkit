@@ -34,6 +34,10 @@ mutations:
   find: "    if len(values) != 1 or"
   replace: "    if not values:\n        return show(\"0\")\n    if len(values) != 1 or"
   test: tests.test_reports.ListTests.test_a_number_is_searched_as_its_format_shows_it
+- label: spaces inside the shown text are dropped
+  find: "lambda _: value)"
+  replace: "lambda _: _text(value))"
+  test: tests.test_reports.ListTests.test_a_number_is_searched_as_its_format_shows_it
 - label: a formula without a saved result is searched as nothing
   find: "    if formula_cell.data_type == \"f\" and cell.value is None:"
   replace: "    if False:"
