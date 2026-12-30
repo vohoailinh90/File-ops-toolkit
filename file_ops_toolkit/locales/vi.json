@@ -169,7 +169,7 @@
     "step_run": "4. Chạy",
     "list_hint": "Cột A: report number. Dòng 1 là tiêu đề. Các cột khác được giữ nguyên.",
     "number": "Report number",
-    "folders_hint": "Ổ mạng, ổ đĩa, hoặc thư viện SharePoint đã đồng bộ về máy qua OneDrive. File PDF khớp khi tên file chứa trọn vẹn số report.",
+    "folders_hint": "Ổ mạng, ổ đĩa, hoặc thư viện SharePoint đã đồng bộ về máy qua OneDrive. File PDF khớp khi tên file chứa trọn vẹn số report. Dấu -, _ và khoảng trắng được coi như nhau.",
     "folder_label": "Thư mục {number}",
     "folder_placeholder": "\\\\server\\share\\reports",
     "add_folder": "Thêm thư mục",
@@ -195,7 +195,7 @@
     "sheet": "Danh sách",
     "guide": "Hướng dẫn",
     "one_per_row": "Nhập report number vào cột A của sheet đầu tiên, từ dòng 2, mỗi dòng một số.",
-    "whole_number": "Ghi đủ số như trong tên file PDF, vd QMC-0042 sẽ tìm được QMC-0042_rev1.pdf. Không ghi thư mục, không dùng * hay ?.",
+    "whole_number": "Ghi đủ số như trong tên file PDF, vd QMC-0042 sẽ tìm được QMC-0042_rev1.pdf. Không ghi thư mục, không dùng * hay ?. Dấu -, _ và khoảng trắng được coi như nhau.",
     "as_text": "Cột A đã đặt dạng Text nên giữ được số 0 ở đầu. Khi dán, hãy dùng Paste Values (dán giá trị) để giữ định dạng này.",
     "keep_header": "Giữ nguyên dòng 1: đây là tiêu đề, không được tìm.",
     "other_columns": "Có thể dùng từ cột B trở đi để ghi chú. Tool sẽ thêm kết quả vào sau cột cuối cùng."

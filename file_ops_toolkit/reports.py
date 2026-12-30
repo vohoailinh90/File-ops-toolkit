@@ -22,6 +22,7 @@ from .runner import FileResult, JobRun, RowResult, _key, check_destination
 
 MAX_FOLDERS = 50
 _DIGITS = re.compile(r"[0-9]+")
+_SEPARATORS = re.compile(r"[\s_\-\u2010-\u2015\u2212]+")  # spaces, underscores, hyphens and dashes
 _ASCII_LETTER = re.compile(r"[a-z]")
 
 
@@ -40,8 +41,11 @@ class PdfIndex:
 
 
 def comparable(text: str) -> str:
-    """Case and full-width forms do not matter: a Japanese file name may spell 123 as １２３."""
-    return unicodedata.normalize("NFKC", text).casefold()
+    """One spelling for what people write in several ways: case, full-width forms (１２３) and separators.
+
+    A list says 1K01-12B-005 where the file is named 1K01_12B_005. A separator is never the same as none.
+    """
+    return _SEPARATORS.sub("-", unicodedata.normalize("NFKC", text).casefold())
 
 
 def clean_number(raw: str) -> str:

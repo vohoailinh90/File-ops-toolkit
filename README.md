@@ -64,7 +64,8 @@ python app.py find-reports list.xlsx D:\fetched --folder "\\server\share\reports
 (Chạy bằng lệnh thì danh sách đã cập nhật được lưu luôn vào thư mục đích.)
 
 - **Cách khớp**: tên file `.pdf` phải chứa trọn vẹn số. `123` khớp `QMC_123_rev1.pdf`, không khớp `1234.pdf` hay `0123.pdf`.
-  Không phân biệt hoa thường và chữ số toàn góc. `123` vẫn khớp `123-1.pdf` và `123A.pdf`, nên hãy ghi đủ số trong danh sách.
+  Không phân biệt hoa thường và chữ số toàn góc. Dấu `-`, `_` và khoảng trắng được coi như nhau: `1K01-12B-005` khớp
+  `1K01_12B_005.pdf` (nhưng `1K0112B005`, không có dấu, thì không khớp). `123` vẫn khớp `123-1.pdf` và `123A.pdf`, nên hãy ghi đủ số trong danh sách.
 - Ô số được đọc **như Excel hiển thị** (`"QMC-"0000` với giá trị 12 là `QMC-0012`). Định dạng không đọc được, hoặc ô bị Excel
   đổi thành ngày tháng, được báo lỗi để bạn nhập lại dạng Text.
 - **Nhiều file khớp**: chỉ tải file có ngày sửa đổi mới nhất; các bản cũ hơn được ghi trong danh sách.

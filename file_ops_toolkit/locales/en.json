@@ -169,7 +169,7 @@
     "step_run": "4. Run",
     "list_hint": "Column A: report number. Row 1 is the header. Other columns are kept.",
     "number": "Report number",
-    "folders_hint": "Network shares, drives, or SharePoint libraries synced to this PC with OneDrive. A PDF matches when its file name holds the whole number.",
+    "folders_hint": "Network shares, drives, or SharePoint libraries synced to this PC with OneDrive. A PDF matches when its file name holds the whole number. Hyphens, underscores and spaces count as the same.",
     "folder_label": "Folder {number}",
     "folder_placeholder": "\\\\server\\share\\reports",
     "add_folder": "Add folder",
@@ -195,7 +195,7 @@
     "sheet": "Reports",
     "guide": "Guide",
     "one_per_row": "Enter one report number per row in column A of the first sheet, from row 2.",
-    "whole_number": "Enter the whole number as it appears in the PDF file name, e.g. QMC-0042 finds QMC-0042_rev1.pdf. No folder, no * or ?.",
+    "whole_number": "Enter the whole number as it appears in the PDF file name, e.g. QMC-0042 finds QMC-0042_rev1.pdf. No folder, no * or ?. Hyphens, underscores and spaces count as the same.",
     "as_text": "Column A is formatted as Text, so leading zeros are kept. When pasting, use Paste Values to keep that format.",
     "keep_header": "Keep row 1: it is the header and is not searched.",
     "other_columns": "You may use columns B onwards for notes. The tool adds its results after your last column."

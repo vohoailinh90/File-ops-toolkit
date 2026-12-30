@@ -102,6 +102,15 @@ class RunTests(Folders):
         touch(self.a / "sub" / "100.pdf")
         self.assertEqual(self.run_list(["100"], recursive=False)[0].status, "not_found")
 
+    def test_the_kind_of_separator_does_not_matter_but_its_place_does(self):
+        file = touch(self.a / "1K01_12B_005.pdf")
+        for number in ("1K01-12B-005", "1k01 12b 005", "1K01_12B-005", "1K01－12B – 005"):
+            with self.subTest(number=number):
+                self.assertEqual([f.source for f in self.run_list([number])[0].files], [str(file)])
+        for number in ("1K0112B005", "1K01-12B-00", "1K01-12B-0055", "1K01-1-2B-005"):
+            with self.subTest(number=number):
+                self.assertEqual(self.run_list([number])[0].status, "not_found")
+
     def test_wildcards_in_the_list_are_plain_text(self):
         touch(self.a / "R_100.pdf")
         self.assertEqual([r.status for r in self.run_list(["1*", "10?", "R.100"])], ["not_found"] * 3)

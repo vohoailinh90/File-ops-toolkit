@@ -30,3 +30,7 @@ mutations:
   find: "    check_destination([JobRow(0, folder, \"\") for folder in folders], dest)"
   replace: "    pass"
   test: tests.test_reports.RunTests.test_a_destination_inside_a_searched_folder_is_refused
+- label: a hyphen in the list does not find an underscore in the file name
+  find: "    return _SEPARATORS.sub(\"-\", unicodedata.normalize(\"NFKC\", text).casefold())"
+  replace: "    return unicodedata.normalize(\"NFKC\", text).casefold()"
+  test: tests.test_reports.RunTests.test_the_kind_of_separator_does_not_matter_but_its_place_does
