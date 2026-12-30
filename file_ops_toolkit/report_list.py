@@ -8,6 +8,7 @@ import re
 import zipfile
 from datetime import date, time, timedelta
 from pathlib import Path
+from typing import Callable
 
 from openpyxl import load_workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -24,9 +25,12 @@ from .runner import RowResult
 COLUMNS = ("result", "error", "file", "source", "older", "time")
 _WIDTHS = (18, 40, 50, 50, 40, 20)
 MAX_COLUMNS = 16_384  # Excel's own limit
-_LITERAL = r'((?:"[^"]*"|\\.|[-+ ()])*)'
-_NUMBER_FORMAT = re.compile(_LITERAL + "(#,##0|#*0*)" + _LITERAL)  # one block of digits, fixed text around it
-_FORMAT_PADDING = re.compile(r"\[[^\]]*\]|[_*].")  # colours, and the spacing in formats like `0_ `
+# One piece of a number format. Quoted and escaped text comes first, so nothing inside it is read as a code.
+_FORMAT_PIECE = re.compile(r"""
+    "(?P<quoted>[^"]*)" | \\(?P<escaped>.) | (?P<plain>[-+ ()]) | (?P<end>;)
+  | (?P<spacing>_. | \*[ ] | \[(?:black|blue|cyan|green|magenta|red|white|yellow|color ?[0-9]+)\])
+  | (?P<value>\#,\#\#0 | \#*0+ | \#+ | @) | (?P<other>.)
+""", re.VERBOSE | re.IGNORECASE | re.DOTALL)
 _DOWNLOADED = {"copied": "downloaded", "already_copied": "already_there"}
 
 
@@ -64,17 +68,47 @@ def _shown_number(cell) -> str | None:
     value, code = cell.value, cell.number_format or "General"
     if isinstance(value, (date, time, timedelta)):
         return None  # Excel turned something like 1-12 into a date
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or code in ("General", "@"):
+    if value is None or isinstance(value, bool) or code in ("General", "@"):
         return _text(value)
-    shape = _NUMBER_FORMAT.fullmatch(_FORMAT_PADDING.sub("", code.split(";")[0]))
-    if shape is None or value < 0 or value != int(value):
+    sections = _format_sections(code)
+    if isinstance(value, str):
+        section = sections[3] if len(sections) > 3 else sections[-1]
+        if len(sections) < 4 and ("value", "@") not in section:
+            return _text(value)  # a format without a text part leaves text as it is
+        return _render(section, "@", lambda _: _text(value))
+    if value < 0 or value != int(value):
         return None
-    before, digits, after = shape.groups()
-    return _literal(before) + str(int(value)).zfill(0 if "," in digits else digits.count("0")) + _literal(after)
+    section = sections[2] if value == 0 and len(sections) > 2 else sections[0]
+    return _render(section, "0", lambda digits: _digits(int(value), digits))
 
 
-def _literal(text: str) -> str:
-    return re.sub(r'"([^"]*)"|\\(.)', lambda m: m.group(1) if m.group(1) is not None else m.group(2), text)
+def _format_sections(code: str) -> list[list[tuple[str, str]]]:
+    """The `;`-separated parts of a number format, each as (kind, text) pieces."""
+    sections: list[list[tuple[str, str]]] = [[]]
+    for match in _FORMAT_PIECE.finditer(code):
+        kind = match.lastgroup or "other"
+        if kind == "end":
+            sections.append([])
+        else:
+            sections[-1].append((kind, match.group(kind)))
+    return sections
+
+
+def _render(section: list[tuple[str, str]], wanted: str, show: Callable[[str], str | None]) -> str | None:
+    """The section's fixed text around its one value. None for a condition, a date code, a hidden value, ..."""
+    values = [text for kind, text in section if kind == "value"]
+    if len(values) != 1 or (values[0] == "@") != (wanted == "@") or any(kind == "other" for kind, _ in section):
+        return None
+    shown = show(values[0])
+    if shown is None:
+        return None
+    return "".join(shown if kind == "value" else text for kind, text in section if kind != "spacing")
+
+
+def _digits(value: int, code: str) -> str | None:
+    if value == 0 and "0" not in code:
+        return None  # `#` shows nothing for zero
+    return str(value).zfill(0 if "," in code else code.count("0"))
 
 
 def _filled(sheet: Worksheet) -> list:

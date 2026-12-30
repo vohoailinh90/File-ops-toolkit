@@ -161,7 +161,18 @@ class ListTests(Folders):
     def test_a_number_is_searched_as_its_format_shows_it(self):
         cases = (('"QMC-"0000', 12, "QMC-0012"), ("0000;@", 39, "0039"), ("00000_)", 39, "00039"), ("0_ ", 39, "39"),
                  ("#,##0", 12345, "12345"), ("0", 7, "7"), ("\\R0", 7, "R7"), ("000-000", 123456, None),
-                 ("0.00E+00", 123, None), ("0", 1.5, None), ("yyyy-mm-dd", datetime(2024, 1, 12), None))
+                 ("0.00E+00", 123, None), ("0", 1.5, None), ("yyyy-mm-dd", datetime(2024, 1, 12), None),
+                 # the section that applies to the value
+                 ("[>=100]0000;000000", 12, None), ("[>5]0000;000000", 3, None),
+                 ("0000;-0;000", 0, "000"), ("0000;-0", 0, "0000"),
+                 ("0;-0;;@", 0, None), ("[Red]0000", 12, "0012"), ("#", 0, None),
+                 # codes inside quoted or escaped text are text
+                 ('"[R]"0000', 12, "[R]0012"), ('"R_1"0000', 12, "R_10012"), ('"a;b"0', 12, "a;b12"),
+                 # the value itself is not shown
+                 ('"R123"', 12, None), ('""', 12, None), (";;;", 12, None),
+                 # text has formats too
+                 ('"QMC-"@', "12", "QMC-12"), ("0000", "12", "12"), ("_(* #,##0_);_(@_)", "12", "12"),
+                 ("0;0;0;", "12", None))
         for code, value, shown in cases:
             with self.subTest(code=code, value=value):
                 [row] = read_numbers(number_list([value], lambda s: setattr(s["A2"], "number_format", code)))

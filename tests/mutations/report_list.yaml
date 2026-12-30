@@ -19,8 +19,20 @@ mutations:
   replace: "        return [\"\"] * 6"
   test: tests.test_reports.ListTests.test_the_copy_keeps_the_sheet_and_adds_downloads_and_errors
 - label: a custom number format is ignored and the bare value searched
-  find: "    if shape is None or value < 0 or value != int(value):\n        return None\n"
-  replace: "    if True:\n        return _text(value)\n"
+  find: "    sections = _format_sections(code)\n"
+  replace: "    return _text(value)\n"
+  test: tests.test_reports.ListTests.test_a_number_is_searched_as_its_format_shows_it
+- label: zero is shown by the first section of its format
+  find: "    section = sections[2] if value == 0 and len(sections) > 2 else sections[0]"
+  replace: "    section = sections[0]"
+  test: tests.test_reports.ListTests.test_a_number_is_searched_as_its_format_shows_it
+- label: a format with a condition or an unknown code is guessed at
+  find: " or any(kind == \"other\" for kind, _ in section):"
+  replace: ":"
+  test: tests.test_reports.ListTests.test_a_number_is_searched_as_its_format_shows_it
+- label: a format that hides the value still yields it
+  find: "    if len(values) != 1 or"
+  replace: "    if not values:\n        return show(\"0\")\n    if len(values) != 1 or"
   test: tests.test_reports.ListTests.test_a_number_is_searched_as_its_format_shows_it
 - label: a formula without a saved result is searched as nothing
   find: "    if formula_cell.data_type == \"f\" and cell.value is None:"
