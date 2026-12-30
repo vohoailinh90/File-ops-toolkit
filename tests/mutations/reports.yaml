@@ -1,0 +1,36 @@
+# Mutation manifest — see scripts/mutation_check.py
+target: file_ops_toolkit/reports.py
+note: A wrong match hands the user another report, so what counts as "the" report needs tests that notice.
+mutations:
+- label: a number matches inside a longer number
+  find: "        if not (start and _continues(name[start - 1], number[0])) \\\n                and not (end < len(name) and _continues(number[-1], name[end])):"
+  replace: "        if end:"
+  test: tests.test_reports.NumberTests.test_a_number_matches_only_when_it_stands_whole
+- label: text without a digit is searched for
+  find: " or not _DIGITS.search(comparable(number)):"
+  replace: ":"
+  test: tests.test_reports.NumberTests.test_what_is_not_a_report_number_is_refused
+- label: the oldest file is taken
+  find: "    dated.sort(key=lambda item: item[0], reverse=True)"
+  replace: "    dated.sort(key=lambda item: item[0])"
+  test: tests.test_reports.RunTests.test_the_newest_pdf_across_the_folders_is_copied_and_the_others_are_named
+- label: files that are not PDFs match
+  find: "            if extension.lower() != \".pdf\" or identity in seen:"
+  replace: "            if identity in seen:"
+  test: tests.test_reports.RunTests.test_the_newest_pdf_across_the_folders_is_copied_and_the_others_are_named
+- label: a file under two listed folders is counted twice
+  find: "            seen.add(identity)\n"
+  replace: ""
+  test: tests.test_reports.RunTests.test_overlapping_folders_do_not_repeat_a_file
+- label: a folder that could not be searched is not mentioned
+  find: "    skipped = [folder for folder, _ in index.failed] + index.unreadable"
+  replace: "    skipped = list(index.unreadable)"
+  test: tests.test_reports.RunTests.test_a_folder_that_cannot_be_opened_does_not_stop_the_others_and_is_reported
+- label: the destination is not checked against the searched folders
+  find: "    check_destination([JobRow(0, folder, \"\") for folder in folders], dest)"
+  replace: "    pass"
+  test: tests.test_reports.RunTests.test_a_destination_inside_a_searched_folder_is_refused
+- label: a hyphen in the list does not find an underscore in the file name
+  find: "    return _SEPARATORS.sub(\"-\", unicodedata.normalize(\"NFKC\", text).casefold())"
+  replace: "    return unicodedata.normalize(\"NFKC\", text).casefold()"
+  test: tests.test_reports.RunTests.test_the_kind_of_separator_does_not_matter_but_its_place_does

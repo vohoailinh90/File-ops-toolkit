@@ -25,7 +25,8 @@
     "folders_other": "{count} thư mục",
     "invalid_one": "{count} dòng không chạy được",
     "invalid_other": "{count} dòng không chạy được",
-    "reading": "Đang đọc file…"
+    "reading": "Đang đọc file…",
+    "template": "Tải file mẫu"
   },
   "table": {
     "row": "Dòng",
@@ -95,7 +96,11 @@
     "unsupported_link": "Chưa hỗ trợ liên kết web",
     "error": "Sao chép lỗi",
     "invalid_address": "Không phải đường dẫn thư mục",
-    "scan_incomplete": "Một số thư mục không tìm được"
+    "scan_incomplete": "Một số thư mục không tìm được",
+    "missing_number": "Cột A chưa có report number",
+    "invalid_number": "Report number không hợp lệ",
+    "number_format": "Định dạng ô chưa hỗ trợ: hãy nhập report number dạng chữ (Text)",
+    "number_not_calculated": "Công thức chưa có kết quả: hãy mở và lưu lại danh sách bằng Excel"
   },
   "errors": {
     "unreadable_workbook": "Không đọc được file này như một workbook .xlsx.",
@@ -112,7 +117,13 @@
     "folder_unreadable": "Không mở được thư mục này.",
     "cannot_open": "Không mở được file: {message}",
     "generic": "Đã xảy ra lỗi.",
-    "dest_inside_source": "Hãy chọn thư mục đích nằm ngoài các thư mục nguồn: nếu không sẽ ghi vào thư mục trên server."
+    "dest_inside_source": "Hãy chọn thư mục đích nằm ngoài các thư mục nguồn: nếu không sẽ ghi vào thư mục trên server.",
+    "no_folders": "Hãy nhập ít nhất một thư mục cần tìm.",
+    "too_many_folders": "Quá nhiều thư mục (tối đa 50).",
+    "invalid_address": "Có thư mục cần tìm không phải đường dẫn đầy đủ (vd \\\\server\\share hoặc D:\\reports).",
+    "unsupported_link": "Chưa hỗ trợ liên kết web. Hãy đồng bộ thư viện SharePoint bằng OneDrive rồi chọn thư mục trên máy này.",
+    "too_many_columns": "Danh sách không còn cột trống để ghi kết quả.",
+    "list_not_written": "Không tạo được danh sách cập nhật. Các file đã tải vẫn nằm trong thư mục đích."
   },
   "report": {
     "row": "Dòng",
@@ -135,9 +146,58 @@
     "layout_help": "flat: một thư mục; by_folder: mỗi thư mục nguồn một thư mục con",
     "report_help": "Ghi báo cáo CSV vào đường dẫn này",
     "summary_one": "Đã sao chép {count} file. Số dòng: {rows}. Cần xem lại: {problems}.",
-    "summary_other": "Đã sao chép {count} file. Số dòng: {rows}. Cần xem lại: {problems}."
+    "summary_other": "Đã sao chép {count} file. Số dòng: {rows}. Cần xem lại: {problems}.",
+    "find_help": "Tìm report PDF theo report number và cập nhật danh sách",
+    "numbers_help": "File Excel: cột A là report number",
+    "folder_help": "Thư mục cần tìm; lặp lại để chỉ định nhiều thư mục",
+    "list_saved": "Danh sách đã cập nhật: {path}"
   },
   "warnings": {
-    "scan_incomplete": "Một số thư mục con không mở được, nên có thể còn file khớp tên ở đó."
+    "scan_incomplete": "Một số thư mục con không mở được, nên có thể còn file khớp tên ở đó.",
+    "report_scan_incomplete": "Một số thư mục không tìm được, nên có thể còn bản mới hơn ở đó."
+  },
+  "tools": {
+    "label": "Công cụ",
+    "fetch": "Lấy file theo tên",
+    "reports": "Tìm report PDF"
+  },
+  "reports": {
+    "subtitle": "Tìm report PDF theo report number trong các thư mục bạn chỉ định, tải về và cập nhật danh sách.",
+    "step_list": "1. Danh sách report number",
+    "step_folders": "2. Thư mục cần tìm",
+    "step_dest": "3. Thư mục đích",
+    "step_run": "4. Chạy",
+    "list_hint": "Cột A: report number. Dòng 1 là tiêu đề. Các cột khác được giữ nguyên.",
+    "number": "Report number",
+    "folders_hint": "Ổ mạng, ổ đĩa, hoặc thư viện SharePoint đã đồng bộ về máy qua OneDrive. File PDF khớp khi tên file chứa trọn vẹn số report. Dấu -, _ và khoảng trắng được coi như nhau.",
+    "folder_label": "Thư mục {number}",
+    "folder_placeholder": "\\\\server\\share\\reports",
+    "add_folder": "Thêm thư mục",
+    "remove_folder": "Bỏ thư mục {number}",
+    "need_folder": "Hãy nhập ít nhất một thư mục cần tìm.",
+    "searching": "Đang tìm trong {path}",
+    "older": "Bản cũ hơn, không tải: {path}",
+    "export": "Tải danh sách đã cập nhật"
+  },
+  "list": {
+    "result": "Kết quả tải",
+    "error": "Lỗi",
+    "file": "File đã tải",
+    "source": "File nguồn",
+    "older": "Bản cũ hơn (không tải)",
+    "time": "Thời gian",
+    "downloaded": "Đã tải",
+    "already_there": "Đã có sẵn ở thư mục đích",
+    "failed": "Lỗi",
+    "not_run": "Chưa xử lý (đã hủy)"
+  },
+  "template": {
+    "sheet": "Danh sách",
+    "guide": "Hướng dẫn",
+    "one_per_row": "Nhập report number vào cột A của sheet đầu tiên, từ dòng 2, mỗi dòng một số.",
+    "whole_number": "Ghi đủ số như trong tên file PDF, vd QMC-0042 sẽ tìm được QMC-0042_rev1.pdf. Không ghi thư mục, không dùng * hay ?. Dấu -, _ và khoảng trắng được coi như nhau.",
+    "as_text": "Cột A đã đặt dạng Text nên giữ được số 0 ở đầu. Khi dán, hãy dùng Paste Values (dán giá trị) để giữ định dạng này.",
+    "keep_header": "Giữ nguyên dòng 1: đây là tiêu đề, không được tìm.",
+    "other_columns": "Có thể dùng từ cột B trở đi để ghi chú. Tool sẽ thêm kết quả vào sau cột cuối cùng."
   }
 }

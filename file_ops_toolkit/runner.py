@@ -167,7 +167,7 @@ def _run_row(job: JobRow, index, target: str) -> RowResult:
 class JobRun:
     """One run in a background thread, with the state the UI polls. Thread-safe."""
 
-    def __init__(self, rows: list[JobRow], dest: str, options: Options):
+    def __init__(self, rows: list[JobRow], dest: str, options: Options = Options()):
         self.rows, self.dest, self.options = rows, dest, options
         self.state = "idle"  # idle | running | done | cancelled | failed
         self.error = ""
@@ -189,7 +189,7 @@ class JobRun:
     def _work(self) -> None:
         try:
             Path(self.dest).mkdir(parents=True, exist_ok=True)
-            run_job(self.rows, self.dest, self.options, self._record, self._cancel)
+            self._execute()
             with self._lock:  # `_results` is append-only: a poller's `since` index must stay valid to the end
                 self.state = "cancelled" if self._cancel.is_set() else "done"
         except Exception as exc:  # surfaced to the UI as a failed run rather than a dead thread
@@ -197,6 +197,9 @@ class JobRun:
                 self.state, self.error = "failed", f"{type(exc).__name__}: {exc}"
         finally:
             self.finished_at = time.time()
+
+    def _execute(self) -> None:
+        run_job(self.rows, self.dest, self.options, self._record, self._cancel)
 
     def _record(self, result: RowResult) -> None:
         with self._lock:
