@@ -1,3 +1,4 @@
+import contextlib
 import http.client
 import io
 import json
@@ -255,7 +256,6 @@ class CliTests(unittest.TestCase):
             touch(root / "srv" / "a.txt", "hi")
             xlsx = root / "list.xlsx"
             xlsx.write_bytes(workbook_bytes([(str(root / "srv"), "a.txt"), (str(root / "srv"), "b.txt")]).getvalue())
-            import contextlib
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 code = cli.main(["--lang", "ja", "run", str(xlsx), str(root / "dest"), "--report", str(root / "r.csv")])
@@ -268,11 +268,20 @@ class CliTests(unittest.TestCase):
             self.assertEqual([(e.file_name, e.status) for e in history.entries()],
                              [("a.txt", "copied"), ("b.txt", "not_found")])
 
+    def test_a_refused_destination_leaves_no_trace_in_the_history(self):
+        with TemporaryDirectory() as tmp:
+            src = Path(tmp) / "srv"
+            touch(src / "a.txt")
+            xlsx = Path(tmp) / "list.xlsx"
+            xlsx.write_bytes(workbook_bytes([(str(src), "a.txt")]).getvalue())
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cli.main(["--lang", "en", "run", str(xlsx), str(src / "out")]), 2)
+        self.assertFalse(self.db.exists())
+
     def test_unreadable_workbook_exits_2(self):
         with TemporaryDirectory() as tmp:
             bad = Path(tmp) / "bad.xlsx"
             bad.write_text("nope")
-            import contextlib
             err = io.StringIO()
             with contextlib.redirect_stderr(err):
                 self.assertEqual(cli.main(["--lang", "en", "run", str(bad), tmp]), 2)

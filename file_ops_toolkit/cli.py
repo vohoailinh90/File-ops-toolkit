@@ -79,15 +79,16 @@ def _run(args: argparse.Namespace, tr: Translator) -> int:
 
     try:
         check_destination(rows, args.dest, args.layout)  # a refused run leaves no trace in the history
-        recorder.start()
-        results = run_job(rows, args.dest, Options(recursive=not args.no_recursive, layout=args.layout),
-                          on_result=on_result)
+        try:
+            recorder.start()
+            results = run_job(rows, args.dest, Options(recursive=not args.no_recursive, layout=args.layout),
+                              on_result=on_result)
+        finally:
+            recorder.finish()
+            history.close()
     except DestinationError as exc:
         print(tr.t("errors." + exc.code), file=sys.stderr)
         return 2
-    finally:
-        recorder.finish()
-        history.close()
     if recorder.failed:
         print(tr.t("warnings.history_failed"), file=sys.stderr)
     problems = _summarise(results, tr)
