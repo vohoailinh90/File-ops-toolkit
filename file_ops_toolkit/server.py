@@ -23,13 +23,13 @@ from .excel import MAX_ROWS, ExcelError, JobRow, read_jobs
 from .history import FILTERS, History, HistoryError, Recorder, entry_dict, retry_workbook
 from .i18n import Translator
 from .report import report_csv
+from .report_api import XLSX_MIME, ReportRoutes, ReportState
 from .runner import LAYOUTS, DestinationError, JobRun, Options, check_destination, default_destination
 
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 MAX_UPLOAD = 25 * 1024 * 1024
 TOKEN_HEADER = "X-Token"
-XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 class AppState:
@@ -41,6 +41,7 @@ class AppState:
         self.file_name = ""
         self.rows: list[JobRow] = []
         self.run: JobRun | None = None
+        self.reports = ReportState()
         self.history = history or History()
         self.recorder: Recorder | None = None  # of the current run
         self.lock = threading.Lock()
@@ -76,7 +77,7 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
         server.app_state.history.close()  # type: ignore[attr-defined]
 
 
-class _Handler(BaseHTTPRequestHandler):
+class _Handler(ReportRoutes, BaseHTTPRequestHandler):
     state: AppState
     server_version = "FileOpsToolkit"
 
@@ -130,12 +131,13 @@ class _Handler(BaseHTTPRequestHandler):
         if not self._authorised():
             return self._error(HTTPStatus.UNAUTHORIZED, "bad_token")
         query = parse_qs(url.query)
-        if url.path == "/api/status":
-            try:
-                since = int(query.get("since", ["0"])[0] or 0)
-            except ValueError:
-                return self._error(HTTPStatus.BAD_REQUEST, "bad_request")
-            return self._status(since)
+        if url.path in ("/api/status", "/api/reports/status"):
+            return self._any_status(url.path, query)
+        if url.path in ("/api/reports/list.xlsx", "/api/reports/template.xlsx"):
+            tr = _translator(query.get("lang", ["en"])[0])
+            if url.path == "/api/reports/template.xlsx":
+                return self._reports_template(tr)
+            return self._reports_list(self.state.reports, tr)
         if url.path == "/api/fs":
             return self._fs(query.get("path", [""])[0])
         if url.path == "/api/report.csv":
@@ -158,6 +160,12 @@ class _Handler(BaseHTTPRequestHandler):
             return self._upload()
         if path == "/api/run":
             return self._start()
+        if path == "/api/reports/upload":
+            return self._reports_upload(self.state.reports, MAX_UPLOAD)
+        if path == "/api/reports/run":
+            return self._reports_start(self.state.reports)
+        if path == "/api/reports/cancel":
+            return self._reports_cancel(self.state.reports)
         if path == "/api/cancel":
             with self.state.lock:
                 run = self.state.run
@@ -233,6 +241,15 @@ class _Handler(BaseHTTPRequestHandler):
             run.start()  # inside the lock: no upload or second run can see this run as idle
         self._json({"ok": True})
 
+    def _any_status(self, path: str, query: dict[str, list[str]]) -> None:
+        try:
+            since = int(query.get("since", ["0"])[0] or 0)
+        except ValueError:
+            return self._error(HTTPStatus.BAD_REQUEST, "bad_request")
+        if path == "/api/reports/status":
+            return self._reports_status(self.state.reports, since)
+        self._status(since)
+
     def _status(self, since: int) -> None:
         with self.state.lock:
             run, loaded = self.state.run, bool(self.state.rows)
@@ -292,7 +309,7 @@ class _Handler(BaseHTTPRequestHandler):
             return self._error(HTTPStatus.INTERNAL_SERVER_ERROR, "history_unavailable")
         if not entries:
             return self._error(HTTPStatus.CONFLICT, "no_results")
-        self._send(200, retry_workbook(entries, _translator(query.get("lang", ["en"])[0])), XLSX_TYPE,
+        self._send(200, retry_workbook(entries, _translator(query.get("lang", ["en"])[0])), XLSX_MIME,
                    {"Content-Disposition": 'attachment; filename="retry-list.xlsx"'})
 
 

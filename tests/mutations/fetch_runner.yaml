@@ -27,8 +27,8 @@ mutations:
   replace: "            if False:"
   test: tests.test_fetch_core.RunnerTests.test_a_destination_inside_or_equal_to_a_source_folder_is_refused_before_anything_is_written
 - label: the final result list is re-ordered under a poller
-  find: "            run_job(self.rows, self.dest, self.options, self._record, self._cancel)\n"
-  replace: "            self._results = run_job(self.rows, self.dest, self.options, self._record, self._cancel)[::-1]\n"
+  find: "        run_job(self.rows, self.dest, self.options, self._record, self._cancel)\n"
+  replace: "        self._results = run_job(self.rows, self.dest, self.options, self._record, self._cancel)[::-1]\n"
   test: tests.test_fetch_core.RunnerTests.test_results_a_poller_already_holds_are_a_prefix_of_the_final_list
 - label: by_folder targets are not checked against the sources
   find: "    if layout == \"by_folder\":\n"

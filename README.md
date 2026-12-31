@@ -16,11 +16,16 @@ và sao chép toàn bộ về một thư mục do bạn chọn. Giao diện web 
 - Dòng 1 là tiêu đề; dữ liệu từ dòng 2. Dòng trống bị bỏ qua.
 - Cột A có thể là chữ đường dẫn UNC / ổ đĩa, ô có hyperlink (`file://...`), hoặc công thức `=HYPERLINK(...)`.
   Nếu ô hiển thị chữ thân thiện (vd "Mở thư mục"), tool dùng địa chỉ của hyperlink.
-- Cột B là tên file. Không phân biệt hoa thường. Nếu **không có đuôi file** (vd `Report_0128`) thì khớp với
-  file cùng tên ở mọi đuôi (`Report_0128.pdf`, `Report_0128.xlsx`…), nhưng chỉ khi không có file trùng đúng tên.
-  Tên có đuôi (`report.pdf`) chỉ khớp đúng tên đó. Ô số định dạng `0000` được hiểu là `0005`, không phải `5`.
+- Cột B là tên file. Không phân biệt hoa thường. Tool lấy **mọi file có tên chứa** chữ trong ô B, nên báo cáo bị ghi
+  thêm tên dự án vẫn tìm được: `Report_0128` tìm được `Report_0128.pdf`, `Report_0128_TenDuAn.pdf` và
+  `TenDuAn_Report_0128.xlsx`. Chỉ tên file được so, không so tên thư mục. Phần đuôi không bị tìm trong tên:
+  nếu ô B **không có đuôi file** (vd `Report_0128`) thì khớp mọi đuôi; nếu **có đuôi** (vd `Report_0501.xlsx`) thì
+  file phải có đúng đuôi đó (`Report_0501_TenDuAn.xlsx` khớp, `Report_0501.xlsx.bak` không khớp).
+  Ô số định dạng `0000` được hiểu là `0005`, không phải `5`.
+- Vì khớp theo "chứa", tên quá ngắn hoặc quá chung sẽ lấy nhiều file ngoài ý muốn (`0005` cũng khớp `10005.pdf`):
+  hãy nhập tên đủ dài để chỉ ra đúng báo cáo.
 - Cột A phải là đường dẫn tuyệt đối (UNC, ổ đĩa, `file:`); chữ thường hoặc đường dẫn tương đối bị báo "Không phải đường dẫn thư mục".
-- Mặc định tìm cả trong thư mục con; mọi file trùng tên đều được lấy.
+- Mặc định tìm cả trong thư mục con; mọi file có tên chứa tên ở cột B đều được lấy.
 
 ## Chạy
 
@@ -44,6 +49,7 @@ dòng hiện theo thời gian thực và có thể xuất CSV.
 
 ## Lịch sử tải và tải lại
 
+- Áp dụng cho việc lấy file theo tên; công cụ tìm report PDF có danh sách kết quả riêng.
 - Mọi lần chạy (giao diện web lẫn `app.py run`) ghi kết quả từng file, thành công hay không, kèm ngày giờ chạy, vào
   một file SQLite duy nhất: `%LOCALAPPDATA%\FileOpsToolkit\history.db` (đổi chỗ bằng biến môi trường `FOT_HISTORY_DB`).
 - Mỗi cặp (thư mục, tên file) có một dòng; chạy lại sẽ **ghi đè** kết quả cũ của file đó.
@@ -53,6 +59,33 @@ dòng hiện theo thời gian thực và có thể xuất CSV.
 - Sửa cột A sang thư mục mới (nếu cần), chọn lại file đó ở bước 1 rồi chạy. Khi file được tải từ thư mục mới, dòng
   "chưa thành công" của thư mục cũ (cột C) được thay thế; vì vậy hãy giữ nguyên cột C.
 - Không ghi được lịch sử thì việc sao chép vẫn chạy bình thường và tool sẽ báo.
+
+## Tìm report PDF theo report number
+
+Tab **Tìm report PDF**: tìm trong nhiều thư mục, tải file về thư mục đích, rồi trả lại danh sách đã cập nhật.
+
+1. Bấm **Tải file mẫu** để lấy file Excel nhập sẵn định dạng, hoặc dùng file của bạn: **cột A** là report number,
+   dòng 1 là tiêu đề. Các cột khác tùy ý. Chọn file đó.
+2. Nhập các thư mục cần tìm (tối đa 50): ổ mạng, ổ đĩa, hoặc thư viện SharePoint **đã đồng bộ về máy qua OneDrive**.
+   Link web `https://…sharepoint.com` chưa được hỗ trợ. Trình duyệt nhớ các thư mục này cho lần sau.
+3. Chọn thư mục đích → **Bắt đầu** → **Tải danh sách đã cập nhật**.
+
+```bash
+python app.py find-reports list.xlsx D:\fetched --folder "\\server\share\reports" --folder "D:\reports"
+```
+
+(Chạy bằng lệnh thì danh sách đã cập nhật được lưu luôn vào thư mục đích.)
+
+- **Cách khớp**: tên file `.pdf` phải chứa trọn vẹn số. `123` khớp `QMC_123_rev1.pdf`, không khớp `1234.pdf` hay `0123.pdf`.
+  Không phân biệt hoa thường và chữ số toàn góc. Dấu `-`, `_` và khoảng trắng được coi như nhau: `1K01-12B-005` khớp
+  `1K01_12B_005.pdf` (nhưng `1K0112B005`, không có dấu, thì không khớp). `123` vẫn khớp `123-1.pdf` và `123A.pdf`, nên hãy ghi đủ số trong danh sách.
+- Ô số được đọc **như Excel hiển thị** (`"QMC-"0000` với giá trị 12 là `QMC-0012`). Định dạng không đọc được, hoặc ô bị Excel
+  đổi thành ngày tháng, được báo lỗi để bạn nhập lại dạng Text.
+- **Nhiều file khớp**: chỉ tải file có ngày sửa đổi mới nhất; các bản cũ hơn được ghi trong danh sách.
+- **Danh sách đã cập nhật** là bản sao `<tên>_result.xlsx`; file gốc giữ nguyên. Các cột thêm vào: kết quả tải, lỗi,
+  file đã tải, file nguồn, bản cũ hơn, thời gian. Lỗi gồm: không tìm thấy file, report number không hợp lệ, không mở được
+  thư mục, sao chép lỗi (kèm lý do)… Biểu đồ và hình ảnh trong file gốc không được giữ trong bản sao.
+- Một thư mục không mở được không làm dừng cả lần chạy: các thư mục khác vẫn được tìm, và dòng bị ảnh hưởng có ghi chú.
 
 ## Tạo file exe (Windows)
 

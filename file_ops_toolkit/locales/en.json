@@ -25,7 +25,8 @@
     "folders_other": "{count} folders",
     "invalid_one": "{count} row cannot run",
     "invalid_other": "{count} rows cannot run",
-    "reading": "Reading the file…"
+    "reading": "Reading the file…",
+    "template": "Download template"
   },
   "table": {
     "row": "Row",
@@ -96,6 +97,10 @@
     "error": "Copy failed",
     "invalid_address": "Not a folder path",
     "scan_incomplete": "Some folders could not be searched",
+    "missing_number": "No report number in column A",
+    "invalid_number": "Invalid report number",
+    "number_format": "The cell's number format is not supported: enter the report number as text",
+    "number_not_calculated": "The formula has no saved result: open and save the list in Excel",
     "not_run": "Not run yet"
   },
   "errors": {
@@ -114,6 +119,12 @@
     "cannot_open": "Cannot open the file: {message}",
     "generic": "Something went wrong.",
     "dest_inside_source": "Choose a destination outside the source folders: it would write into the server folder.",
+    "no_folders": "Enter at least one folder to search.",
+    "too_many_folders": "Too many folders (limit 50).",
+    "invalid_address": "A folder to search is not a full path (e.g. \\\\server\\share or D:\\reports).",
+    "unsupported_link": "Web links are not supported. Sync the SharePoint library with OneDrive and choose the folder on this PC.",
+    "too_many_columns": "The list has no free columns for the results.",
+    "list_not_written": "The updated list could not be created. The downloaded files are in the destination folder.",
     "history_unavailable": "The history file cannot be opened."
   },
   "report": {
@@ -138,11 +149,60 @@
     "layout_help": "flat: one folder; by_folder: a sub-folder per source folder",
     "report_help": "Write a CSV report to this path",
     "summary_one": "Copied {count} file. Rows: {rows}. Need attention: {problems}.",
-    "summary_other": "Copied {count} files. Rows: {rows}. Need attention: {problems}."
+    "summary_other": "Copied {count} files. Rows: {rows}. Need attention: {problems}.",
+    "find_help": "Find PDF reports by report number and update the list",
+    "numbers_help": "Excel file: column A report number",
+    "folder_help": "Folder to search; repeat for more than one",
+    "list_saved": "Updated list: {path}"
   },
   "warnings": {
     "scan_incomplete": "Some sub-folders could not be opened, so other matching files may exist there.",
+    "report_scan_incomplete": "Some folders could not be searched, so a newer version may exist there.",
     "history_failed": "The history of this run could not be fully saved. The copied files are not affected."
+  },
+  "tools": {
+    "label": "Tool",
+    "fetch": "Fetch files by name",
+    "reports": "Find PDF reports"
+  },
+  "reports": {
+    "subtitle": "Find PDF reports by report number in the folders you choose, copy them, and update the list.",
+    "step_list": "1. Report number list",
+    "step_folders": "2. Folders to search",
+    "step_dest": "3. Destination",
+    "step_run": "4. Run",
+    "list_hint": "Column A: report number. Row 1 is the header. Other columns are kept.",
+    "number": "Report number",
+    "folders_hint": "Network shares, drives, or SharePoint libraries synced to this PC with OneDrive. A PDF matches when its file name holds the whole number. Hyphens, underscores and spaces count as the same.",
+    "folder_label": "Folder {number}",
+    "folder_placeholder": "\\\\server\\share\\reports",
+    "add_folder": "Add folder",
+    "remove_folder": "Remove folder {number}",
+    "need_folder": "Enter at least one folder to search.",
+    "searching": "Searching {path}",
+    "older": "Older match, not copied: {path}",
+    "export": "Download updated list"
+  },
+  "list": {
+    "result": "Download result",
+    "error": "Error",
+    "file": "Downloaded file",
+    "source": "Source file",
+    "older": "Older matches (not copied)",
+    "time": "Time",
+    "downloaded": "Downloaded",
+    "already_there": "Already in the destination",
+    "failed": "Failed",
+    "not_run": "Not processed (cancelled)"
+  },
+  "template": {
+    "sheet": "Reports",
+    "guide": "Guide",
+    "one_per_row": "Enter one report number per row in column A of the first sheet, from row 2.",
+    "whole_number": "Enter the whole number as it appears in the PDF file name, e.g. QMC-0042 finds QMC-0042_rev1.pdf. No folder, no * or ?. Hyphens, underscores and spaces count as the same.",
+    "as_text": "Column A is formatted as Text, so leading zeros are kept. When pasting, use Paste Values to keep that format.",
+    "keep_header": "Keep row 1: it is the header and is not searched.",
+    "other_columns": "You may use columns B onwards for notes. The tool adds its results after your last column."
   },
   "history": {
     "title": "Download history",

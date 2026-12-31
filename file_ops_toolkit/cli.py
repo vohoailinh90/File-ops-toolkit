@@ -9,7 +9,10 @@ from pathlib import Path
 from .excel import ExcelError, read_jobs
 from .history import History, Recorder
 from .i18n import Translator
+from .paths import AddressError
 from .report import report_csv
+from .report_list import read_numbers, result_name, save_new, updated_list
+from .reports import check_report_destination, clean_folders, run_reports
 from .runner import LAYOUTS, DestinationError, Options, RowResult, check_destination, run_job
 
 LOCALES_DIR = Path(__file__).resolve().parent / "locales"
@@ -28,6 +31,11 @@ def build_parser(tr: Translator) -> argparse.ArgumentParser:
     run.add_argument("--no-recursive", action="store_true", help=tr.t("cli.no_recursive_help"))
     run.add_argument("--layout", choices=LAYOUTS, default="flat", help=tr.t("cli.layout_help"))
     run.add_argument("--report", help=tr.t("cli.report_help"))
+    find = sub.add_parser("find-reports", help=tr.t("cli.find_help"))
+    find.add_argument("excel", help=tr.t("cli.numbers_help"))
+    find.add_argument("dest", help=tr.t("cli.dest_help"))
+    find.add_argument("--folder", action="append", required=True, help=tr.t("cli.folder_help"))
+    find.add_argument("--no-recursive", action="store_true", help=tr.t("cli.no_recursive_help"))
     return parser
 
 
@@ -41,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
         from .server import serve
         serve(port=getattr(args, "port", 8765), open_browser=not getattr(args, "no_browser", False))
         return 0
-    return _run(args, tr)
+    return _find_reports(args, tr) if args.command == "find-reports" else _run(args, tr)
 
 
 def _lang_from(argv: list[str]) -> str | None:
@@ -82,9 +90,37 @@ def _run(args: argparse.Namespace, tr: Translator) -> int:
         history.close()
     if recorder.failed:
         print(tr.t("warnings.history_failed"), file=sys.stderr)
+    problems = _summarise(results, tr)
+    if args.report:
+        Path(args.report).write_bytes(report_csv(results, tr))
+    return 0 if not problems else 1
+
+
+def _summarise(results: list[RowResult], tr: Translator) -> int:
     copied = sum(1 for r in results for f in r.files if f.outcome == "copied")
     problems = sum(1 for r in results if r.status not in ("copied", "already_copied") or r.warning)
     print(tr.t("cli.summary", count=copied, rows=len(results), problems=problems))
-    if args.report:
-        Path(args.report).write_bytes(report_csv(results, tr))
+    return problems
+
+
+def _find_reports(args: argparse.Namespace, tr: Translator) -> int:
+    """Run a report-number list and leave the updated copy of the list in the destination."""
+    try:
+        data = Path(args.excel).read_bytes()
+        rows = read_numbers(data)
+        folders = clean_folders(args.folder)
+        check_report_destination(folders, args.dest)
+        dest = Path(args.dest)
+        dest.mkdir(parents=True, exist_ok=True)
+        results = run_reports(rows, folders, args.dest, not args.no_recursive,
+                              on_result=lambda r: print(f"[{r.row}] {tr.t('status.' + r.status)} {r.file_name}"))
+        saved = save_new(dest, result_name(args.excel, data), updated_list(data, rows, results, tr))
+    except (ExcelError, AddressError, DestinationError) as exc:
+        print(tr.t("errors." + exc.code), file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print(tr.t("errors.cannot_open", message=str(exc)), file=sys.stderr)
+        return 2
+    problems = _summarise(results, tr)
+    print(tr.t("cli.list_saved", path=str(saved)))
     return 0 if not problems else 1

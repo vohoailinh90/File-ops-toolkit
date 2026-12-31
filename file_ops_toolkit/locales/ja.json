@@ -25,7 +25,8 @@
     "folders_other": "{count}フォルダー",
     "invalid_one": "{count}行は実行できません",
     "invalid_other": "{count}行は実行できません",
-    "reading": "ファイルを読み込んでいます…"
+    "reading": "ファイルを読み込んでいます…",
+    "template": "テンプレートをダウンロード"
   },
   "table": {
     "row": "行",
@@ -96,6 +97,10 @@
     "error": "コピーに失敗しました",
     "invalid_address": "フォルダーのパスではありません",
     "scan_incomplete": "一部のフォルダーを検索できませんでした",
+    "missing_number": "A列にレポート番号がありません",
+    "invalid_number": "レポート番号が正しくありません",
+    "number_format": "セルの表示形式に対応していません。レポート番号を文字列で入力してください",
+    "number_not_calculated": "数式の計算結果が保存されていません。Excelで一覧を開いて保存してください",
     "not_run": "未実行"
   },
   "errors": {
@@ -114,6 +119,12 @@
     "cannot_open": "ファイルを開けません：{message}",
     "generic": "問題が発生しました。",
     "dest_inside_source": "保存先は元のフォルダーの外にしてください。サーバー上のフォルダーに書き込んでしまいます。",
+    "no_folders": "検索するフォルダーを1つ以上入力してください。",
+    "too_many_folders": "フォルダーが多すぎます（上限50）。",
+    "invalid_address": "検索するフォルダーに完全なパスでないものがあります（例：\\\\server\\share、D:\\reports）。",
+    "unsupported_link": "Webリンクには対応していません。SharePointライブラリをOneDriveで同期し、このPC上のフォルダーを選んでください。",
+    "too_many_columns": "一覧に結果を書き込む空き列がありません。",
+    "list_not_written": "更新した一覧を作成できませんでした。取得したファイルは保存先にあります。",
     "history_unavailable": "履歴ファイルを開けません。"
   },
   "report": {
@@ -138,11 +149,60 @@
     "layout_help": "flat：1つのフォルダー、by_folder：元のフォルダーごとのサブフォルダー",
     "report_help": "このパスにCSVレポートを書き出す",
     "summary_one": "{count}個のファイルをコピーしました。行数：{rows}、要確認：{problems}。",
-    "summary_other": "{count}個のファイルをコピーしました。行数：{rows}、要確認：{problems}。"
+    "summary_other": "{count}個のファイルをコピーしました。行数：{rows}、要確認：{problems}。",
+    "find_help": "レポート番号でPDFを探し、一覧を更新する",
+    "numbers_help": "Excelファイル：A列がレポート番号",
+    "folder_help": "検索するフォルダー（複数指定可）",
+    "list_saved": "更新した一覧：{path}"
   },
   "warnings": {
     "scan_incomplete": "一部のサブフォルダーを開けなかったため、ほかに該当するファイルがある可能性があります。",
+    "report_scan_incomplete": "検索できなかったフォルダーがあるため、より新しい版がある可能性があります。",
     "history_failed": "今回の履歴を完全には保存できませんでした。コピーしたファイルに影響はありません。"
+  },
+  "tools": {
+    "label": "ツール",
+    "fetch": "ファイル名で取得",
+    "reports": "PDFレポート検索"
+  },
+  "reports": {
+    "subtitle": "指定したフォルダーからレポート番号でPDFを探してコピーし、一覧を更新します。",
+    "step_list": "1. レポート番号一覧",
+    "step_folders": "2. 検索するフォルダー",
+    "step_dest": "3. 保存先",
+    "step_run": "4. 実行",
+    "list_hint": "A列：レポート番号。1行目は見出しです。ほかの列はそのまま残ります。",
+    "number": "レポート番号",
+    "folders_hint": "ネットワーク共有、ドライブ、またはOneDriveでこのPCに同期したSharePointライブラリを指定します。ファイル名に番号全体が含まれるPDFが対象です。ハイフン、アンダースコア、スペースは同じものとして扱います。",
+    "folder_label": "フォルダー{number}",
+    "folder_placeholder": "\\\\server\\share\\reports",
+    "add_folder": "フォルダーを追加",
+    "remove_folder": "フォルダー{number}を削除",
+    "need_folder": "検索するフォルダーを1つ以上入力してください。",
+    "searching": "{path}を検索しています",
+    "older": "古い版（コピーしていません）：{path}",
+    "export": "更新した一覧をダウンロード"
+  },
+  "list": {
+    "result": "ダウンロード結果",
+    "error": "エラー",
+    "file": "保存したファイル",
+    "source": "元のファイル",
+    "older": "古い版（未コピー）",
+    "time": "日時",
+    "downloaded": "ダウンロード済み",
+    "already_there": "保存先に既にあります",
+    "failed": "失敗",
+    "not_run": "未処理（キャンセル）"
+  },
+  "template": {
+    "sheet": "レポート",
+    "guide": "使い方",
+    "one_per_row": "最初のシートのA列に、2行目から1行に1つずつレポート番号を入力してください。",
+    "whole_number": "PDFのファイル名にあるとおり番号全体を入力してください（例：QMC-0042 は QMC-0042_rev1.pdf に一致）。フォルダー名や * ? は使えません。ハイフン、アンダースコア、スペースは区別しません。",
+    "as_text": "A列は文字列形式なので先頭の0が残ります。貼り付けるときは「値の貼り付け」を使ってください。",
+    "keep_header": "1行目は見出しなので残してください（検索されません）。",
+    "other_columns": "B列以降はメモなどに使えます。結果は最後の列の後ろに追加されます。"
   },
   "history": {
     "title": "取得履歴",
