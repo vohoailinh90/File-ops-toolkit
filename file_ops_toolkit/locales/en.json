@@ -95,7 +95,8 @@
     "unsupported_link": "Web links are not supported",
     "error": "Copy failed",
     "invalid_address": "Not a folder path",
-    "scan_incomplete": "Some folders could not be searched"
+    "scan_incomplete": "Some folders could not be searched",
+    "not_run": "Not run yet"
   },
   "errors": {
     "unreadable_workbook": "This file cannot be read as an .xlsx workbook.",
@@ -112,7 +113,8 @@
     "folder_unreadable": "This folder cannot be opened.",
     "cannot_open": "Cannot open the file: {message}",
     "generic": "Something went wrong.",
-    "dest_inside_source": "Choose a destination outside the source folders: it would write into the server folder."
+    "dest_inside_source": "Choose a destination outside the source folders: it would write into the server folder.",
+    "history_unavailable": "The history file cannot be opened."
   },
   "report": {
     "row": "Row",
@@ -120,7 +122,8 @@
     "file_name": "File name",
     "status": "Status",
     "files": "Copied to",
-    "detail": "Detail"
+    "detail": "Detail",
+    "date": "Date"
   },
   "cli": {
     "description": "Copy the files named in an Excel list from server folders to a destination folder.",
@@ -138,6 +141,19 @@
     "summary_other": "Copied {count} files. Rows: {rows}. Need attention: {problems}."
   },
   "warnings": {
-    "scan_incomplete": "Some sub-folders could not be opened, so other matching files may exist there."
+    "scan_incomplete": "Some sub-folders could not be opened, so other matching files may exist there.",
+    "history_failed": "The history of this run could not be fully saved. The copied files are not affected."
+  },
+  "history": {
+    "title": "Download history",
+    "hint": "The latest result of each file. Running a file again overwrites its earlier result.",
+    "failed": "Not downloaded ({number})",
+    "all": "All ({number})",
+    "export": "Export Excel to retry",
+    "export_hint": "The export uses the input template. Change column A if a file is in another folder, then choose the file in step 1. Keep column C so the old result is replaced.",
+    "export_limit": "Only the newest 50,000 rows are exported, the limit of one list.",
+    "empty_failed": "Every file has been downloaded.",
+    "empty_all": "No history yet.",
+    "saved_in": "Saved in: {path}"
   }
 }

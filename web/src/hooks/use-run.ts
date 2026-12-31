@@ -11,6 +11,7 @@ export type RunView = {
   elapsed: number
   error: string
   results: RowResult[]
+  historyFailed: boolean
 }
 
 const EMPTY: RunView = {
@@ -22,6 +23,7 @@ const EMPTY: RunView = {
   elapsed: 0,
   error: "",
   results: [],
+  historyFailed: false,
 }
 
 // Starts a run and polls the server for progress. Results arrive in pieces (`since`), and are kept by
@@ -44,6 +46,7 @@ export function useRun() {
       elapsed: status.elapsed,
       error: status.error,
       results: [...byRow.current.values()].sort((a, b) => a.row - b.row),
+      historyFailed: status.history_failed,
     })
     return status.state
   }, [])

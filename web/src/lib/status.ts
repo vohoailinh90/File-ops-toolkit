@@ -9,6 +9,7 @@ export function toneOf(status: string): StatusTone {
       return "info"
     case "not_found":
     case "scan_incomplete":
+    case "not_run":
       return "warning"
     default:
       return "failed"

@@ -27,8 +27,8 @@ mutations:
   replace: "        if not dest:"
   test: tests.test_fetch_server.ServerTests.test_bad_inputs_get_codes_not_crashes
 - label: the CSV language is limited to ja and en
-  find: "        tr.set_locale(lang if lang in tr.locales else \"en\")"
-  replace: "        tr.set_locale(lang if lang in (\"ja\", \"en\") else \"en\")"
+  find: "    tr.set_locale(lang if lang in tr.locales else \"en\")"
+  replace: "    tr.set_locale(lang if lang in (\"ja\", \"en\") else \"en\")"
   test: tests.test_fetch_server.ServerTests.test_the_csv_follows_the_requested_language_and_neutralises_formulas
 - label: a run is started outside the server lock
   find: "            run.start()  # inside the lock: no upload or second run can see this run as idle\n        self._json({\"ok\": True})"
@@ -42,3 +42,7 @@ mutations:
   find: "                check_destination(self.state.rows, dest, options.layout)\n"
   replace: "                pass\n"
   test: tests.test_fetch_server.ServerTests.test_a_destination_inside_a_source_is_refused_and_since_must_be_a_number
+- label: the history export can be longer than a list may be
+  find: "history.entries(which, MAX_ROWS)"
+  replace: "history.entries(which)"
+  test: tests.test_fetch_server.ServerTests.test_the_export_never_exceeds_what_one_list_may_hold

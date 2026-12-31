@@ -95,7 +95,8 @@
     "unsupported_link": "Chưa hỗ trợ liên kết web",
     "error": "Sao chép lỗi",
     "invalid_address": "Không phải đường dẫn thư mục",
-    "scan_incomplete": "Một số thư mục không tìm được"
+    "scan_incomplete": "Một số thư mục không tìm được",
+    "not_run": "Chưa chạy tới"
   },
   "errors": {
     "unreadable_workbook": "Không đọc được file này như một workbook .xlsx.",
@@ -112,7 +113,8 @@
     "folder_unreadable": "Không mở được thư mục này.",
     "cannot_open": "Không mở được file: {message}",
     "generic": "Đã xảy ra lỗi.",
-    "dest_inside_source": "Hãy chọn thư mục đích nằm ngoài các thư mục nguồn: nếu không sẽ ghi vào thư mục trên server."
+    "dest_inside_source": "Hãy chọn thư mục đích nằm ngoài các thư mục nguồn: nếu không sẽ ghi vào thư mục trên server.",
+    "history_unavailable": "Không mở được file lịch sử."
   },
   "report": {
     "row": "Dòng",
@@ -120,7 +122,8 @@
     "file_name": "Tên file",
     "status": "Trạng thái",
     "files": "Đã sao chép tới",
-    "detail": "Chi tiết"
+    "detail": "Chi tiết",
+    "date": "Ngày thực hiện"
   },
   "cli": {
     "description": "Sao chép các file nêu trong danh sách Excel từ thư mục trên server về thư mục đích.",
@@ -138,6 +141,19 @@
     "summary_other": "Đã sao chép {count} file. Số dòng: {rows}. Cần xem lại: {problems}."
   },
   "warnings": {
-    "scan_incomplete": "Một số thư mục con không mở được, nên có thể còn file khớp tên ở đó."
+    "scan_incomplete": "Một số thư mục con không mở được, nên có thể còn file khớp tên ở đó.",
+    "history_failed": "Không lưu được đầy đủ lịch sử cho lần chạy này. Việc sao chép file không bị ảnh hưởng."
+  },
+  "history": {
+    "title": "Lịch sử tải",
+    "hint": "Kết quả mới nhất của từng file. Chạy lại một file sẽ ghi đè kết quả cũ của file đó.",
+    "failed": "Chưa thành công ({number})",
+    "all": "Tất cả ({number})",
+    "export": "Xuất Excel để tải lại",
+    "export_hint": "File xuất ra dùng đúng mẫu đầu vào. Sửa cột A nếu file nằm ở thư mục khác, rồi chọn file đó ở bước 1. Giữ nguyên cột C để kết quả cũ được thay thế.",
+    "export_limit": "Chỉ xuất 50.000 dòng mới nhất, là giới hạn của một danh sách.",
+    "empty_failed": "Không có file nào chưa thành công.",
+    "empty_all": "Chưa có lịch sử.",
+    "saved_in": "Lưu tại: {path}"
   }
 }

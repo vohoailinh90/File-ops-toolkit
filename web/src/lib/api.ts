@@ -24,7 +24,19 @@ export type Status = {
   results: RowResult[]
   error: string
   elapsed: number
+  history_failed: boolean
 }
+export type HistoryFilter = "failed" | "all"
+export type HistoryEntry = {
+  address: string
+  file_name: string
+  status: string
+  warning: string
+  detail: string
+  files: string[]
+  updated_at: number // epoch seconds
+}
+export type HistoryView = { path: string; counts: Record<HistoryFilter, number>; entries: HistoryEntry[] }
 export type FsListing = { path: string; parent: string | null; entries: { name: string; path: string }[] }
 
 export class ApiError extends Error {
@@ -40,7 +52,7 @@ function token(): string {
   return meta?.content ?? import.meta.env.VITE_FOT_TOKEN ?? ""
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const response = await fetch(path, {
     ...init,
     headers: { "X-Token": token(), ...(init.headers as Record<string, string> | undefined) },
@@ -54,7 +66,20 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiError(code)
   }
-  return (await response.json()) as T
+  return response
+}
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return (await (await request(path, init)).json()) as T
+}
+
+async function download(path: string, fileName: string): Promise<void> {
+  const url = URL.createObjectURL(await (await request(path)).blob())
+  const link = document.createElement("a")
+  link.href = url
+  link.download = fileName
+  link.click()
+  URL.revokeObjectURL(url)
 }
 
 export const api = {
@@ -66,14 +91,8 @@ export const api = {
     call<{ ok: boolean }>("/api/run", { method: "POST", body: JSON.stringify(options) }),
   cancel: () => call<{ ok: boolean }>("/api/cancel", { method: "POST", body: "{}" }),
   status: (since: number) => call<Status>(`/api/status?since=${since}`),
-  async downloadReport(lang: string) {
-    const response = await fetch(`/api/report.csv?lang=${lang}`, { headers: { "X-Token": token() } })
-    if (!response.ok) throw new ApiError("no_results")
-    const url = URL.createObjectURL(await response.blob())
-    const link = document.createElement("a")
-    link.href = url
-    link.download = "fetch-report.csv"
-    link.click()
-    URL.revokeObjectURL(url)
-  },
+  downloadReport: (lang: string) => download(`/api/report.csv?lang=${lang}`, "fetch-report.csv"),
+  history: (filter: HistoryFilter, limit: number) => call<HistoryView>(`/api/history?filter=${filter}&limit=${limit}`),
+  downloadHistory: (filter: HistoryFilter, lang: string) =>
+    download(`/api/history.xlsx?filter=${filter}&lang=${lang}`, "retry-list.xlsx"),
 }

@@ -19,7 +19,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from .excel import ExcelError, JobRow, read_jobs
+from .excel import MAX_ROWS, ExcelError, JobRow, read_jobs
+from .history import FILTERS, History, HistoryError, Recorder, entry_dict, retry_workbook
 from .i18n import Translator
 from .report import report_csv
 from .runner import LAYOUTS, DestinationError, JobRun, Options, check_destination, default_destination
@@ -28,24 +29,28 @@ WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 MAX_UPLOAD = 25 * 1024 * 1024
 TOKEN_HEADER = "X-Token"
+XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 class AppState:
     """What the one local user has loaded and started."""
 
-    def __init__(self, token: str, web_dist: Path = WEB_DIST):
+    def __init__(self, token: str, web_dist: Path = WEB_DIST, history: History | None = None):
         self.token = token
         self.web_dist = web_dist
         self.file_name = ""
         self.rows: list[JobRow] = []
         self.run: JobRun | None = None
+        self.history = history or History()
+        self.recorder: Recorder | None = None  # of the current run
         self.lock = threading.Lock()
 
 
-def make_server(host: str = "127.0.0.1", port: int = 0, web_dist: Path = WEB_DIST) -> ThreadingHTTPServer:
+def make_server(host: str = "127.0.0.1", port: int = 0, web_dist: Path = WEB_DIST,
+                history: History | None = None) -> ThreadingHTTPServer:
     if host not in ("127.0.0.1", "localhost", "::1"):
         raise ValueError("the server only binds to this machine")
-    state = AppState(os.environ.get("FOT_DEV_TOKEN") or secrets.token_urlsafe(24), web_dist)
+    state = AppState(os.environ.get("FOT_DEV_TOKEN") or secrets.token_urlsafe(24), web_dist, history)
     handler = type("Handler", (_Handler,), {"state": state})
     server = ThreadingHTTPServer((host, port), handler)
     server.daemon_threads = True
@@ -68,6 +73,7 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
         pass
     finally:
         server.server_close()
+        server.app_state.history.close()  # type: ignore[attr-defined]
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -94,7 +100,8 @@ class _Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, payload: object, status: int = 200) -> None:
-        self._send(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8", "replace")  # a file name may not be valid Unicode
+        self._send(status, body, "application/json; charset=utf-8")
 
     def _error(self, status: int, code: str, **extra: object) -> None:
         self._json({"error": code, **extra}, status)
@@ -133,6 +140,10 @@ class _Handler(BaseHTTPRequestHandler):
             return self._fs(query.get("path", [""])[0])
         if url.path == "/api/report.csv":
             return self._report(query.get("lang", ["en"])[0])
+        if url.path == "/api/history":
+            return self._history(query)
+        if url.path == "/api/history.xlsx":
+            return self._history_workbook(query)
         if url.path == "/api/defaults":
             return self._json({"dest": default_destination()})
         self._error(HTTPStatus.NOT_FOUND, "not_found")
@@ -216,18 +227,22 @@ class _Handler(BaseHTTPRequestHandler):
                 check_destination(self.state.rows, dest, options.layout)
             except DestinationError as exc:
                 return self._error(HTTPStatus.UNPROCESSABLE_ENTITY, exc.code)
-            run = JobRun(self.state.rows, dest, options)
-            self.state.run = run
+            recorder = Recorder(self.state.history, self.state.rows)
+            run = JobRun(self.state.rows, dest, options, recorder)
+            self.state.run, self.state.recorder = run, recorder
             run.start()  # inside the lock: no upload or second run can see this run as idle
         self._json({"ok": True})
 
     def _status(self, since: int) -> None:
         with self.state.lock:
             run, loaded = self.state.run, bool(self.state.rows)
+            recorder = self.state.recorder
         if run is None:
             return self._json({"state": "idle", "loaded": loaded, "total": len(self.state.rows), "done": 0,
-                               "counts": {}, "copied_files": 0, "next": 0, "results": [], "error": "", "elapsed": 0})
-        self._json({**run.snapshot(max(since, 0)), "loaded": loaded})
+                               "counts": {}, "copied_files": 0, "next": 0, "results": [], "error": "", "elapsed": 0,
+                               "history_failed": False})
+        self._json({**run.snapshot(max(since, 0)), "loaded": loaded,
+                    "history_failed": recorder is not None and recorder.failed})
 
     def _fs(self, path: str) -> None:
         """Folders only, for the destination picker. Lists the drives when no path is given."""
@@ -248,10 +263,43 @@ class _Handler(BaseHTTPRequestHandler):
             run = self.state.run
         if run is None:
             return self._error(HTTPStatus.CONFLICT, "no_results")
-        tr = Translator.from_dir(LOCALES_DIR)
-        tr.set_locale(lang if lang in tr.locales else "en")
-        self._send(200, report_csv(run.results(), tr), "text/csv; charset=utf-8",
+        self._send(200, report_csv(run.results(), _translator(lang)), "text/csv; charset=utf-8",
                    {"Content-Disposition": 'attachment; filename="fetch-report.csv"'})
+
+    def _history(self, query: dict[str, list[str]]) -> None:
+        """The newest `limit` lines of the history, with the totals of each filter."""
+        which = query.get("filter", ["all"])[0]
+        try:
+            limit = int(query.get("limit", ["200"])[0])
+        except ValueError:
+            limit = 0
+        if which not in FILTERS or not 0 < limit <= MAX_ROWS:
+            return self._error(HTTPStatus.BAD_REQUEST, "bad_request")
+        history = self.state.history
+        try:
+            counts, entries = history.counts(), history.entries(which, limit)
+        except HistoryError:
+            return self._error(HTTPStatus.INTERNAL_SERVER_ERROR, "history_unavailable")
+        self._json({"path": str(history.path), "counts": counts, "entries": [entry_dict(e) for e in entries]})
+
+    def _history_workbook(self, query: dict[str, list[str]]) -> None:
+        which = query.get("filter", ["all"])[0]
+        if which not in FILTERS:
+            return self._error(HTTPStatus.BAD_REQUEST, "bad_request")
+        try:
+            entries = self.state.history.entries(which, MAX_ROWS)  # more than that could not be loaded again
+        except HistoryError:
+            return self._error(HTTPStatus.INTERNAL_SERVER_ERROR, "history_unavailable")
+        if not entries:
+            return self._error(HTTPStatus.CONFLICT, "no_results")
+        self._send(200, retry_workbook(entries, _translator(query.get("lang", ["en"])[0])), XLSX_TYPE,
+                   {"Content-Disposition": 'attachment; filename="retry-list.xlsx"'})
+
+
+def _translator(lang: str) -> Translator:
+    tr = Translator.from_dir(LOCALES_DIR)
+    tr.set_locale(lang if lang in tr.locales else "en")
+    return tr
 
 
 def _is_dir(entry: os.DirEntry) -> bool:

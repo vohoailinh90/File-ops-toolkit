@@ -2,6 +2,7 @@ import { FolderInput } from "lucide-react"
 import * as React from "react"
 
 import { DestinationCard, type DestinationValue } from "@/components/destination-card"
+import { HistoryCard } from "@/components/history-card"
 import { useI18n } from "@/components/i18n-provider"
 import { LanguageToggle } from "@/components/language-toggle"
 import { RunCard } from "@/components/run-card"
@@ -68,6 +69,7 @@ export default function App() {
           onStart={() => void begin()}
           onCancel={() => void cancel()}
         />
+        <HistoryCard running={running} />
       </main>
     </div>
   )

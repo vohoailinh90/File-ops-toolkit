@@ -8,6 +8,8 @@ server folders to a folder the user picks.
   **column B** is the file name.
 - For each row the tool opens the folder (sub-folders too, unless turned off), finds every file with
   that name (a name without extension matches any extension) and copies all of them to the destination.
+- Every run saves each file's latest result in one SQLite file in the user's profile (`history.py`); a re-run
+  overwrites the line. The history exports as an input list (`Previous_Folder` in C1) for a retry.
 - Runs on the user's Windows PC, because that is where the share is reachable. `python app.py` opens the UI;
   `python app.py run LIST.xlsx DEST` runs without it.
 
