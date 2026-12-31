@@ -47,6 +47,19 @@ python app.py run list.xlsx D:\fetched --report report.csv   # không cần giao
 Trong giao diện: chọn file Excel → chọn thư mục đích (gõ đường dẫn hoặc "Duyệt…") → **Bắt đầu**. Kết quả từng
 dòng hiện theo thời gian thực và có thể xuất CSV.
 
+## Lịch sử tải và tải lại
+
+- Áp dụng cho việc lấy file theo tên; công cụ tìm report PDF có danh sách kết quả riêng.
+- Mọi lần chạy (giao diện web lẫn `app.py run`) ghi kết quả từng file, thành công hay không, kèm ngày giờ chạy, vào
+  một file SQLite duy nhất: `%LOCALAPPDATA%\FileOpsToolkit\history.db` (đổi chỗ bằng biến môi trường `FOT_HISTORY_DB`).
+- Mỗi cặp (thư mục, tên file) có một dòng; chạy lại sẽ **ghi đè** kết quả cũ của file đó.
+- Dòng chưa xử lý vì bấm Hủy, lỗi hoặc đóng tool giữa chừng được ghi là "Chưa chạy tới" (nếu file đó chưa có kết quả cũ).
+- Phần **Lịch sử tải** lọc được "Chưa thành công" / "Tất cả". **Xuất Excel để tải lại** xuất các dòng đang lọc theo đúng mẫu
+  đầu vào (A: thư mục, B: tên file; thêm C: `Previous_Folder`, D: trạng thái, E: ngày).
+- Sửa cột A sang thư mục mới (nếu cần), chọn lại file đó ở bước 1 rồi chạy. Khi file được tải từ thư mục mới, dòng
+  "chưa thành công" của thư mục cũ (cột C) được thay thế; vì vậy hãy giữ nguyên cột C.
+- Không ghi được lịch sử thì việc sao chép vẫn chạy bình thường và tool sẽ báo.
+
 ## Tìm report PDF theo report number
 
 Tab **Tìm report PDF**: tìm trong nhiều thư mục, tải file về thư mục đích, rồi trả lại danh sách đã cập nhật.

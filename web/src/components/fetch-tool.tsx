@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { DestinationCard, type DestinationValue } from "@/components/destination-card"
+import { HistoryCard } from "@/components/history-card"
 import { useI18n } from "@/components/i18n-provider"
 import { RunCard } from "@/components/run-card"
 import { UploadCard } from "@/components/upload-card"
@@ -56,6 +57,7 @@ export function FetchTool({ defaultDest }: { defaultDest: string }) {
         onStart={() => void begin()}
         onCancel={() => void cancel()}
       />
+      <HistoryCard running={running} />
     </div>
   )
 }

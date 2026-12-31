@@ -100,7 +100,8 @@
     "missing_number": "Cột A chưa có report number",
     "invalid_number": "Report number không hợp lệ",
     "number_format": "Định dạng ô chưa hỗ trợ: hãy nhập report number dạng chữ (Text)",
-    "number_not_calculated": "Công thức chưa có kết quả: hãy mở và lưu lại danh sách bằng Excel"
+    "number_not_calculated": "Công thức chưa có kết quả: hãy mở và lưu lại danh sách bằng Excel",
+    "not_run": "Chưa chạy tới"
   },
   "errors": {
     "unreadable_workbook": "Không đọc được file này như một workbook .xlsx.",
@@ -123,7 +124,8 @@
     "invalid_address": "Có thư mục cần tìm không phải đường dẫn đầy đủ (vd \\\\server\\share hoặc D:\\reports).",
     "unsupported_link": "Chưa hỗ trợ liên kết web. Hãy đồng bộ thư viện SharePoint bằng OneDrive rồi chọn thư mục trên máy này.",
     "too_many_columns": "Danh sách không còn cột trống để ghi kết quả.",
-    "list_not_written": "Không tạo được danh sách cập nhật. Các file đã tải vẫn nằm trong thư mục đích."
+    "list_not_written": "Không tạo được danh sách cập nhật. Các file đã tải vẫn nằm trong thư mục đích.",
+    "history_unavailable": "Không mở được file lịch sử."
   },
   "report": {
     "row": "Dòng",
@@ -131,7 +133,8 @@
     "file_name": "Tên file",
     "status": "Trạng thái",
     "files": "Đã sao chép tới",
-    "detail": "Chi tiết"
+    "detail": "Chi tiết",
+    "date": "Ngày thực hiện"
   },
   "cli": {
     "description": "Sao chép các file nêu trong danh sách Excel từ thư mục trên server về thư mục đích.",
@@ -154,7 +157,8 @@
   },
   "warnings": {
     "scan_incomplete": "Một số thư mục con không mở được, nên có thể còn file khớp tên ở đó.",
-    "report_scan_incomplete": "Một số thư mục không tìm được, nên có thể còn bản mới hơn ở đó."
+    "report_scan_incomplete": "Một số thư mục không tìm được, nên có thể còn bản mới hơn ở đó.",
+    "history_failed": "Không lưu được đầy đủ lịch sử cho lần chạy này. Việc sao chép file không bị ảnh hưởng."
   },
   "tools": {
     "label": "Công cụ",
@@ -199,5 +203,17 @@
     "as_text": "Cột A đã đặt dạng Text nên giữ được số 0 ở đầu. Khi dán, hãy dùng Paste Values (dán giá trị) để giữ định dạng này.",
     "keep_header": "Giữ nguyên dòng 1: đây là tiêu đề, không được tìm.",
     "other_columns": "Có thể dùng từ cột B trở đi để ghi chú. Tool sẽ thêm kết quả vào sau cột cuối cùng."
+  },
+  "history": {
+    "title": "Lịch sử tải",
+    "hint": "Kết quả mới nhất của từng file. Chạy lại một file sẽ ghi đè kết quả cũ của file đó.",
+    "failed": "Chưa thành công ({number})",
+    "all": "Tất cả ({number})",
+    "export": "Xuất Excel để tải lại",
+    "export_hint": "File xuất ra dùng đúng mẫu đầu vào. Sửa cột A nếu file nằm ở thư mục khác, rồi chọn file đó ở bước 1. Giữ nguyên cột C để kết quả cũ được thay thế.",
+    "export_limit": "Chỉ xuất 50.000 dòng mới nhất, là giới hạn của một danh sách.",
+    "empty_failed": "Không có file nào chưa thành công.",
+    "empty_all": "Chưa có lịch sử.",
+    "saved_in": "Lưu tại: {path}"
   }
 }

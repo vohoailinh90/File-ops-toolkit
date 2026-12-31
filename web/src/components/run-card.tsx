@@ -96,6 +96,12 @@ export function RunCard({
           {message && !running && <p className="text-sm text-muted-foreground">{message}</p>}
         </div>
 
+        {view.historyFailed && (
+          <p role="alert" className="text-sm text-destructive">
+            {t("warnings.history_failed")}
+          </p>
+        )}
+
         {view.state !== "idle" && (
           <>
             <div className="space-y-1">

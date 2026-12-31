@@ -27,7 +27,19 @@ export type Status = {
   results: RowResult[]
   error: string
   elapsed: number
+  history_failed?: boolean
 }
+export type HistoryFilter = "failed" | "all"
+export type HistoryEntry = {
+  address: string
+  file_name: string
+  status: string
+  warning: string
+  detail: string
+  files: string[]
+  updated_at: number // epoch seconds
+}
+export type HistoryView = { path: string; counts: Record<HistoryFilter, number>; entries: HistoryEntry[] }
 export type FsListing = { path: string; parent: string | null; entries: { name: string; path: string }[] }
 
 export class ApiError extends Error {
@@ -106,4 +118,7 @@ export const reportsApi = {
 export const api = {
   defaults: () => call<{ dest: string }>("/api/defaults"),
   fs: (path: string) => call<FsListing>(`/api/fs?path=${encodeURIComponent(path)}`),
+  history: (filter: HistoryFilter, limit: number) => call<HistoryView>(`/api/history?filter=${filter}&limit=${limit}`),
+  downloadHistory: (filter: HistoryFilter, lang: string) =>
+    download(`/api/history.xlsx?filter=${filter}&lang=${lang}`, "retry-list.xlsx"),
 }

@@ -7,7 +7,7 @@ import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Protocol
 
 from .copier import copy_without_overwrite
 from .excel import JobRow
@@ -86,6 +86,11 @@ def _comparable(path: str) -> str:
     return _key(os.path.normcase(os.path.realpath(path)))
 
 
+def folder_key(address: str) -> str:
+    """The filesystem's own identity of a folder (no folding): /jobs/A and /jobs/a can be two folders."""
+    return _key(os.path.normcase(address))
+
+
 def _key(path: str, pathmod=os.path) -> str:
     """One spelling per folder: no trailing separator, except that a root (`/`, `D:\\`, `\\\\srv\\share`) keeps one."""
     drive, tail = pathmod.splitdrive(path)
@@ -113,8 +118,7 @@ def run_job(rows: list[JobRow], dest: str, options: Options = Options(),
         if job.error:
             finish(RowResult(job.row, job.address, job.file_name, job.error))
         else:
-            # the filesystem's own identity of a folder (no folding): /jobs/A and /jobs/a can be two folders
-            runnable.setdefault(_key(os.path.normcase(job.address)), []).append(job)
+            runnable.setdefault(folder_key(job.address), []).append(job)
 
     for group in runnable.values():  # one folder at a time: its index is dropped before the next walk
         if cancel.is_set():
@@ -164,11 +168,22 @@ def _run_row(job: JobRow, index, target: str) -> RowResult:
     return result
 
 
+class RunObserver(Protocol):
+    """Told about a run from the run's own thread. It must not raise."""
+
+    def start(self) -> None: ...
+
+    def result(self, result: RowResult) -> None: ...
+
+    def finish(self) -> None: ...
+
+
 class JobRun:
     """One run in a background thread, with the state the UI polls. Thread-safe."""
 
-    def __init__(self, rows: list[JobRow], dest: str, options: Options = Options()):
-        self.rows, self.dest, self.options = rows, dest, options
+    def __init__(self, rows: list[JobRow], dest: str, options: Options = Options(),
+                 observer: RunObserver | None = None):
+        self.rows, self.dest, self.options, self.observer = rows, dest, options, observer
         self.state = "idle"  # idle | running | done | cancelled | failed
         self.error = ""
         self.started_at = 0.0
@@ -187,21 +202,30 @@ class JobRun:
         self._thread.start()
 
     def _work(self) -> None:
+        state, error = "failed", ""
         try:
+            if self.observer is not None:
+                self.observer.start()
             Path(self.dest).mkdir(parents=True, exist_ok=True)
             self._execute()
-            with self._lock:  # `_results` is append-only: a poller's `since` index must stay valid to the end
-                self.state = "cancelled" if self._cancel.is_set() else "done"
+            state = "cancelled" if self._cancel.is_set() else "done"
         except Exception as exc:  # surfaced to the UI as a failed run rather than a dead thread
-            with self._lock:
-                self.state, self.error = "failed", f"{type(exc).__name__}: {exc}"
+            error = f"{type(exc).__name__}: {exc}"
         finally:
-            self.finished_at = time.time()
+            try:
+                if self.observer is not None:
+                    self.observer.finish()  # before the state changes: whoever sees "done" sees all of it
+            finally:
+                self.finished_at = time.time()
+                with self._lock:  # `_results` is append-only: a poller's `since` index must stay valid to the end
+                    self.state, self.error = state, error
 
     def _execute(self) -> None:
         run_job(self.rows, self.dest, self.options, self._record, self._cancel)
 
     def _record(self, result: RowResult) -> None:
+        if self.observer is not None:
+            self.observer.result(result)
         with self._lock:
             self._results.append(result)
 

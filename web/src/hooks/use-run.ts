@@ -13,6 +13,7 @@ export type RunView = {
   searching: string
   failedFolders: FailedFolder[]
   results: RowResult[]
+  historyFailed: boolean
 }
 
 export type RunApi<Options> = {
@@ -32,6 +33,7 @@ const EMPTY: RunView = {
   searching: "",
   failedFolders: [],
   results: [],
+  historyFailed: false,
 }
 
 // Starts a run and polls the server for progress. Results arrive in pieces (`since`), and are kept by
@@ -57,6 +59,7 @@ export function useRun<Options>(api: RunApi<Options>) {
       searching: status.searching ?? "",
       failedFolders: status.failed_folders ?? [],
       results: [...byRow.current.values()].sort((a, b) => a.row - b.row),
+      historyFailed: status.history_failed ?? false,
     })
     return status.state
   }, [])

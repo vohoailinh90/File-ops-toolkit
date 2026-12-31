@@ -1,0 +1,8 @@
+# Mutation manifest — see scripts/mutation_check.py
+target: file_ops_toolkit/cli.py
+note: A run without the web UI keeps the same history rules as the server.
+mutations:
+- label: a refused run is written to the history
+  find: "        check_destination(rows, args.dest, args.layout)  # a refused run leaves no trace in the history\n"
+  replace: ""
+  test: tests.test_fetch_server.CliTests.test_a_refused_destination_leaves_no_trace_in_the_history

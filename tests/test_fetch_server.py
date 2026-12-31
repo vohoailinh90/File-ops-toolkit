@@ -1,5 +1,8 @@
+import contextlib
 import http.client
+import io
 import json
+import os
 import threading
 import time
 import unittest
@@ -9,8 +12,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
+from openpyxl import load_workbook
+
 from file_ops_toolkit import cli
-from file_ops_toolkit.runner import JobRun
+from file_ops_toolkit.excel import JobRow, read_jobs
+from file_ops_toolkit.history import PATH_VAR, History
+from file_ops_toolkit.runner import FileResult, JobRun, RowResult
 from file_ops_toolkit.server import make_server
 from tests.test_fetch_core import touch, workbook_bytes
 
@@ -25,7 +32,9 @@ class ServerTests(unittest.TestCase):
         (dist / "index.html").write_text("<html><head></head><body>ui</body></html>")
         (dist / "app.js").write_text("console.log(1)")
         (self.root / "secret.txt").write_text("secret")
-        self.server = make_server(web_dist=dist)
+        self.history = History(self.root / "profile" / "history.db")
+        self.addCleanup(self.history.close)
+        self.server = make_server(web_dist=dist, history=self.history)
         self.state = self.server.app_state
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
@@ -50,7 +59,7 @@ class ServerTests(unittest.TestCase):
         status, body, _ = self.call("/", token=False)
         self.assertEqual(status, 200)
         self.assertIn(f'content="{self.state.token}"'.encode(), body)
-        for path in ("/api/status", "/api/fs?path=/"):
+        for path in ("/api/status", "/api/fs?path=/", "/api/history", "/api/history.xlsx"):
             self.assertEqual(self.call(path, token=False)[0], 401)
         self.assertEqual(self.call("/api/cancel", "POST", b"{}", token=False)[0], 401)
         request = urllib.request.Request(self.base + "/api/status", headers={"X-Token": "wrong"})
@@ -162,6 +171,67 @@ class ServerTests(unittest.TestCase):
         self.assertIn("'@cmd().txt", report)
         self.assertNotIn(",@cmd()", report)
 
+    def run_list(self, sheet, dest="out"):
+        self.assertEqual(self.call("/api/upload", "POST", sheet)[0], 200)
+        self.assertEqual(self.call("/api/run", "POST", json.dumps({"dest": str(self.root / dest)}).encode())[0], 200)
+        self.state.run.join(10)
+
+    def test_the_exported_history_is_a_list_that_can_be_pointed_at_a_new_folder_and_run_again(self):
+        old, new = self.root / "srv" / "old", self.root / "srv" / "new"
+        touch(old / "a.txt")
+        touch(new / "=late.txt")
+        book = load_workbook(workbook_bytes([(str(old), "a.txt"), (str(old), "x")]))
+        book.active["B3"].value = "=late.txt"
+        book.active["B3"].data_type = "s"  # a text cell, as Excel stores '=late.txt
+        original = io.BytesIO()
+        book.save(original)
+        self.run_list(original.getvalue())
+        view = json.loads(self.call("/api/history?filter=failed")[1])
+        self.assertEqual(view["counts"], {"all": 2, "failed": 1})
+        self.assertEqual([(e["file_name"], e["status"]) for e in view["entries"]], [("=late.txt", "not_found")])
+        self.assertAlmostEqual(view["entries"][0]["updated_at"], time.time(), delta=60)
+        status, exported, _ = self.call("/api/history.xlsx?filter=failed&lang=vi")
+        self.assertEqual(status, 200)
+        book = load_workbook(io.BytesIO(exported))
+        self.assertEqual(book.active["D2"].value, "Không tìm thấy file")
+        self.assertEqual(book.active.max_row, 2)
+        book.active["A2"] = str(new)
+        edited = io.BytesIO()
+        book.save(edited)
+        self.run_list(edited.getvalue(), "out2")
+        self.assertTrue((self.root / "out2" / "=late.txt").exists())
+        view = json.loads(self.call("/api/history")[1])
+        self.assertEqual(view["counts"], {"all": 2, "failed": 0})
+        self.assertEqual(view["entries"][0]["address"], str(new))
+        self.assertEqual(self.call("/api/history.xlsx?filter=failed")[0], 409)
+
+    def test_a_broken_history_file_does_not_stop_the_copy_and_is_reported(self):
+        self.history.path.parent.mkdir()
+        self.history.path.write_text("not a database " * 100)
+        touch(self.root / "srv" / "a.txt")
+        self.run_list(workbook_bytes([(str(self.root / "srv"), "a.txt")]).getvalue())
+        snap = json.loads(self.call("/api/status")[1])
+        self.assertEqual((snap["state"], snap["counts"], snap["history_failed"]), ("done", {"copied": 1}, True))
+        status, body, _ = self.call("/api/history")
+        self.assertEqual((status, json.loads(body)["error"]), (500, "history_unavailable"))
+        self.assertTrue(self.history.path.read_text().startswith("not a database"))
+
+    def test_the_export_never_exceeds_what_one_list_may_hold(self):
+        rows = [JobRow(n, "/srv", f"{n}.txt") for n in (2, 3, 4)]
+        self.history.save(rows, [], 1.0)
+        with mock.patch("file_ops_toolkit.server.MAX_ROWS", 2):
+            exported = self.call("/api/history.xlsx")[1]
+        self.assertEqual(len(read_jobs(io.BytesIO(exported))), 2)
+
+    def test_a_file_name_that_is_not_valid_unicode_does_not_break_the_history(self):
+        odd = RowResult(2, "/srv", "a", "copied", [FileResult("s", "/out/\udcff.txt", "copied")])
+        self.history.save([], [(odd, None)], 1.0)
+        self.assertEqual(json.loads(self.call("/api/history")[1])["entries"][0]["files"], ["/out/?.txt"])
+
+    def test_history_queries_are_checked(self):
+        for query in ("filter=x", "limit=0", "limit=-1", "limit=abc"):
+            self.assertEqual(self.call("/api/history?" + query)[0], 400, query)
+
     def test_folder_browser_lists_only_folders(self):
         (self.root / "d1").mkdir()
         touch(self.root / "file.txt")
@@ -172,14 +242,20 @@ class ServerTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.db = Path(tmp.name) / "history.db"
+        patch = mock.patch.dict(os.environ, {PATH_VAR: str(self.db)})
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def test_run_copies_and_reports_in_the_chosen_language(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             touch(root / "srv" / "a.txt", "hi")
             xlsx = root / "list.xlsx"
             xlsx.write_bytes(workbook_bytes([(str(root / "srv"), "a.txt"), (str(root / "srv"), "b.txt")]).getvalue())
-            import contextlib
-            import io
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 code = cli.main(["--lang", "ja", "run", str(xlsx), str(root / "dest"), "--report", str(root / "r.csv")])
@@ -187,13 +263,25 @@ class CliTests(unittest.TestCase):
             self.assertIn("要確認：1", out.getvalue())
             self.assertEqual((root / "dest" / "a.txt").read_text(), "hi")
             self.assertTrue((root / "r.csv").read_bytes().startswith(b"\xef\xbb\xbf"))
+            history = History(self.db)
+            self.addCleanup(history.close)
+            self.assertEqual([(e.file_name, e.status) for e in history.entries()],
+                             [("a.txt", "copied"), ("b.txt", "not_found")])
+
+    def test_a_refused_destination_leaves_no_trace_in_the_history(self):
+        with TemporaryDirectory() as tmp:
+            src = Path(tmp) / "srv"
+            touch(src / "a.txt")
+            xlsx = Path(tmp) / "list.xlsx"
+            xlsx.write_bytes(workbook_bytes([(str(src), "a.txt")]).getvalue())
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cli.main(["--lang", "en", "run", str(xlsx), str(src / "out")]), 2)
+        self.assertFalse(self.db.exists())
 
     def test_unreadable_workbook_exits_2(self):
         with TemporaryDirectory() as tmp:
             bad = Path(tmp) / "bad.xlsx"
             bad.write_text("nope")
-            import contextlib
-            import io
             err = io.StringIO()
             with contextlib.redirect_stderr(err):
                 self.assertEqual(cli.main(["--lang", "en", "run", str(bad), tmp]), 2)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import BinaryIO
 
@@ -12,6 +12,7 @@ from openpyxl import load_workbook
 from .paths import AddressError, clean_file_name, looks_like_path, normalize_address
 
 MAX_ROWS = 50_000
+PREVIOUS_FOLDER_HEADER = "Previous_Folder"  # C1 of a list exported from the history (history.py)
 _HYPERLINK_FORMULA = re.compile(r'^=\s*HYPERLINK\(\s*"((?:[^"]|"")*)"', re.IGNORECASE)
 
 
@@ -29,6 +30,8 @@ class JobRow:
     address: str  # normalized folder path; "" when the row is invalid
     file_name: str
     error: str | None = None  # catalog key under `status` when the row cannot run
+    given: str = ""  # the address as the list wrote it, also when it cannot be used
+    previous: str | None = None  # the folder this file was looked for before, in a list exported from the history
 
 
 def read_jobs(source: str | Path | BinaryIO) -> list[JobRow]:
@@ -42,6 +45,7 @@ def read_jobs(source: str | Path | BinaryIO) -> list[JobRow]:
     sheet, formula_sheet = values.active, formulas.active
     if sheet is None or formula_sheet is None:
         raise ExcelError("empty_workbook")
+    exported = _text(sheet.cell(1, 3).value) == PREVIOUS_FOLDER_HEADER
     rows: list[JobRow] = []
     for number in range(2, sheet.max_row + 1):
         if len(rows) >= MAX_ROWS:
@@ -51,7 +55,8 @@ def read_jobs(source: str | Path | BinaryIO) -> list[JobRow]:
         raw_b = _name_text(cell_b)
         if not raw_a and not raw_b and cell_a.hyperlink is None:
             continue  # a blank row is not a job
-        rows.append(_job(number, _address_text(cell_a, formula_sheet.cell(number, 1)), raw_b))
+        job = _job(number, _address_text(cell_a, formula_sheet.cell(number, 1)), raw_b)
+        rows.append(replace(job, previous=_text(sheet.cell(number, 3).value)) if exported else job)
     if not rows:
         raise ExcelError("empty_workbook")
     return rows
@@ -62,8 +67,8 @@ def _job(number: int, address_text: str, name_text: str) -> JobRow:
         address = normalize_address(address_text)
         name = clean_file_name(name_text)
     except AddressError as exc:
-        return JobRow(number, "", name_text.strip(), exc.code)
-    return JobRow(number, address, name)
+        return JobRow(number, "", name_text.strip(), exc.code, address_text.strip())
+    return JobRow(number, address, name, given=address_text.strip())
 
 
 def _address_text(cell, formula_cell) -> str:

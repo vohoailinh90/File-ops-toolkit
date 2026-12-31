@@ -12,6 +12,8 @@ server folders to a folder the user picks.
 - Second tool, PDF reports by number (`reports.py`, `report_list.py`, `report_api.py`; `python app.py find-reports`):
   column A is a report number, the folders to search are given separately. The newest `.pdf` whose file name holds
   the whole number is copied (`-`, `_` and spaces are the same separator), and a copy of the list gets the result columns; the user's own list is never changed.
+- Every run of the first tool saves each file's latest result in one SQLite file in the user's profile (`history.py`); a re-run
+  overwrites the line. The history exports as an input list (`Previous_Folder` in C1) for a retry.
 - Runs on the user's Windows PC, because that is where the share is reachable. `python app.py` opens the UI;
   `python app.py run LIST.xlsx DEST` runs without it.
 
